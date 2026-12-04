@@ -1,0 +1,125 @@
+/**
+ * Cliente "falso" de Supabase para MODO DEMO (VITE_DEMO_MODE=true).
+ * Todo vive en memoria con los datos de ejemplo: no toca la base real
+ * y se reinicia al recargar la página. Sesión: admin de ejemplo.
+ */
+import {
+  MOCK_USERS, MOCK_LABELS, MOCK_COLUMNS, MOCK_CARDS, MOCK_COMMENTS, MOCK_NOTIFICATIONS,
+} from '../data/mockData';
+
+const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
+const uid = () => (globalThis.crypto?.randomUUID?.() ?? `id-${Date.now()}-${Math.random()}`);
+
+const db = {
+  users: clone(MOCK_USERS),
+  columns: clone(MOCK_COLUMNS),
+  labels: clone(MOCK_LABELS),
+  comments: clone(MOCK_COMMENTS),
+  notifications: clone(MOCK_NOTIFICATIONS),
+  attachments: [],
+  pushSubscriptions: [],
+  cards: MOCK_CARDS.map(({ assignees, labels, ...c }) => clone(c)),
+  card_assignees: MOCK_CARDS.flatMap((c) => (c.assignees || []).map((userId) => ({ cardId: c.id, userId }))),
+  card_labels: MOCK_CARDS.flatMap((c) => (c.labels || []).map((labelId) => ({ cardId: c.id, labelId }))),
+};
+
+const demoUser = db.users.find((u) => u.role === 'admin') || db.users[0];
+let session = { user: { id: demoUser.id, email: demoUser.email } };
+const listeners = new Set();
+const emit = (event) => listeners.forEach((cb) => cb(event, session));
+
+class Query {
+  constructor(table) {
+    this.table = table;
+    this.op = 'select';
+    this.filters = [];
+    this.orders = [];
+    this.max = null;
+    this.mode = 'many';
+    this.opts = {};
+  }
+  select(_cols, opts) { this.opts = opts || {}; return this; }
+  insert(v) { this.op = 'insert'; this.payload = v; return this; }
+  update(v) { this.op = 'update'; this.payload = v; return this; }
+  upsert(v, opts) { this.op = 'upsert'; this.payload = v; this.opts = opts || {}; return this; }
+  delete() { this.op = 'delete'; return this; }
+  eq(c, v) { this.filters.push((r) => r[c] === v); return this; }
+  neq(c, v) { this.filters.push((r) => r[c] !== v); return this; }
+  in(c, vs) { this.filters.push((r) => vs.includes(r[c])); return this; }
+  ilike(c, p) { const re = new RegExp(`^${String(p).replace(/%/g, '.*')}$`, 'i'); this.filters.push((r) => re.test(String(r[c] ?? ''))); return this; }
+  filter(c, op, v) { return op === 'eq' ? this.eq(c, v) : this; }
+  order(c, o) { this.orders.push([c, o?.ascending !== false]); return this; }
+  limit(n) { this.max = n; return this; }
+  single() { this.mode = 'single'; return this; }
+  maybeSingle() { this.mode = 'maybe'; return this; }
+
+  run() {
+    const rows = (db[this.table] ||= []);
+    const match = (r) => this.filters.every((f) => f(r));
+    let out;
+    if (this.op === 'insert' || this.op === 'upsert') {
+      const list = Array.isArray(this.payload) ? this.payload : [this.payload];
+      out = list.map((item) => {
+        const row = { ...clone(item) };
+        if (this.op === 'upsert' && this.opts.onConflict) {
+          const i = rows.findIndex((r) => r[this.opts.onConflict] === row[this.opts.onConflict]);
+          if (i >= 0) { rows[i] = { ...rows[i], ...row }; return rows[i]; }
+        }
+        if (['users', 'columns', 'labels', 'comments', 'cards', 'notifications', 'attachments'].includes(this.table) && !row.id) row.id = uid();
+        rows.push(row);
+        return row;
+      });
+    } else if (this.op === 'update') {
+      out = rows.filter(match);
+      out.forEach((r) => Object.assign(r, clone(this.payload)));
+    } else if (this.op === 'delete') {
+      out = rows.filter(match);
+      db[this.table] = rows.filter((r) => !match(r));
+    } else {
+      out = rows.filter(match);
+      this.orders.forEach(([c, asc]) => {
+        out = [...out].sort((a, b) => (a[c] > b[c] ? 1 : a[c] < b[c] ? -1 : 0) * (asc ? 1 : -1));
+      });
+      if (this.max != null) out = out.slice(0, this.max);
+    }
+    out = clone(out);
+    if (this.opts.head) return { data: null, error: null, count: out.length };
+    if (this.mode !== 'many') {
+      if (out.length === 0 && this.mode === 'single') return { data: null, error: { message: 'No rows found' } };
+      return { data: out[0] ?? null, error: null };
+    }
+    return { data: out, error: null, count: out.length };
+  }
+  then(resolve, reject) { return Promise.resolve(this.run()).then(resolve, reject); }
+}
+
+export const demoSupabase = {
+  from: (table) => new Query(table),
+  auth: {
+    getSession: async () => ({ data: { session }, error: null }),
+    onAuthStateChange: (cb) => {
+      listeners.add(cb);
+      return { data: { subscription: { unsubscribe: () => listeners.delete(cb) } } };
+    },
+    signInWithPassword: async () => {
+      session = { user: { id: demoUser.id, email: demoUser.email } };
+      emit('SIGNED_IN');
+      return { data: { user: session.user, session }, error: null };
+    },
+    signOut: async () => { session = null; emit('SIGNED_OUT'); return { error: null }; },
+    resetPasswordForEmail: async () => ({ data: {}, error: null }),
+    updateUser: async () => ({ data: {}, error: null }),
+  },
+  channel: () => {
+    const ch = { on: () => ch, subscribe: () => ch };
+    return ch;
+  },
+  removeChannel: () => {},
+  storage: {
+    from: () => ({
+      upload: async () => ({ data: {}, error: null }),
+      getPublicUrl: () => ({ data: { publicUrl: '' } }),
+    }),
+  },
+  functions: { invoke: async () => ({ data: null, error: { message: 'No disponible en modo demo' } }) },
+};

@@ -121,3 +121,14 @@ Pendiente:
 ## Agentes
 
 AutoPro es la **fuente de verdad de tareas**. Cinder orquesta: crea la tarjeta → llama al motor (ComfyUI por API/MCP) → adjunta el resultado → mueve la tarjeta a Revisión → avisa por push. Cada agente debe operar con su propio usuario y token, nunca con la cuenta de Mario.
+
+## Modo demo
+
+Para mostrar la app sin login y sin tocar Supabase (datos de ejemplo en memoria, sesión de admin):
+
+```
+# .env.local (solo en tu PC)
+VITE_DEMO_MODE=true
+```
+
+Luego `npm run dev`. Quita la variable para volver al modo normal. **No la configures en Vercel de producción.**
