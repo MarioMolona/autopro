@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, Bell, ChevronDown, Plus, LogOut, User, Settings } from 'lucide-react';
+import { Bell, ChevronDown, Plus, LogOut, User, Settings } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { useAuth } from '../../context/AuthContext';
 import { useBoard } from '../../context/BoardContext';
@@ -60,14 +60,6 @@ export default function Header() {
   return (
     <header className="header">
       <div className="header__left">
-        <div className="header__project-selector">
-          <div className="header__project-info">
-            <h2 className="header__project-title">ContentFlow Pro</h2>
-            <p className="header__project-status">Proyecto Activo</p>
-          </div>
-          <ChevronDown size={16} className="header__selector-icon" />
-        </div>
-
         <div className="header__team">
           <div className="header__team-avatars">
             {team.map((user) => (
@@ -92,15 +84,6 @@ export default function Header() {
       </div>
 
       <div className="header__right">
-        <div className="header__search">
-          <Search size={18} className="header__search-icon" />
-          <input
-            type="text"
-            placeholder="Buscar en el proyecto..."
-            className="header__search-input"
-          />
-        </div>
-
         <div className="header__actions">
           {/* Notifications */}
           <div className="header__notification-wrapper" ref={notificationRef}>

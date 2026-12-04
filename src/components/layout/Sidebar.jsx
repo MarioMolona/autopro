@@ -2,16 +2,19 @@ import { useState } from 'react';
 import {
   LayoutDashboard,
   FolderKanban,
+  Users,
   HelpCircle,
   ChevronLeft,
 } from 'lucide-react';
 import { useView } from '../../context/ViewContext';
+import { useAuth } from '../../context/AuthContext';
 import './Sidebar.css';
 
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'projects', label: 'Proyectos', icon: FolderKanban },
 ];
+const ADMIN_ITEMS = [{ id: 'users', label: 'Usuarios', icon: Users }];
 
 /**
  * Sidebar navigation component matching the UX design.
@@ -19,6 +22,8 @@ const NAV_ITEMS = [
  */
 export default function Sidebar() {
   const { activeView, setActiveView } = useView();
+  const { activeRole } = useAuth();
+  const navItems = activeRole === 'admin' ? [...NAV_ITEMS, ...ADMIN_ITEMS] : NAV_ITEMS;
   const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
@@ -48,7 +53,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="sidebar__nav">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = item.id === activeView;
 

@@ -33,7 +33,7 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
   });
 
   const { activeRole } = useAuth();
-  const { updateColumn, duplicateColumn, deleteColumn } = useBoard();
+  const { updateColumn, duplicateColumn, deleteColumn, setColumnDone, columns, isColumnDone } = useBoard();
   const isAdmin = activeRole === 'admin';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
@@ -108,7 +108,10 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
               onClick={e => e.stopPropagation()}
             />
           ) : (
-            <h3 className="kanban-column__title">{column.name}</h3>
+            <h3 className="kanban-column__title">
+              {column.name}
+              {isColumnDone(column, columns) && <span title="Columna terminada" style={{ marginLeft: 6, color: 'var(--color-success)' }}>✓</span>}
+            </h3>
           )}
           <span className="kanban-column__count">
             ({String(cards.length).padStart(2, '0')})
@@ -132,6 +135,12 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
           {isMenuOpen && (
             <div style={{ position: 'absolute', top: '100%', right: '0', background: '#ffffff', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '4px', zIndex: 9999, display: 'flex', flexDirection: 'column', minWidth: '140px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', gap: '2px' }}>
               <button onClick={() => { setIsRenaming(true); setIsMenuOpen(false); }} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px', color: 'var(--color-text-primary)' }}>Renombrar</button>
+              <button
+                onClick={() => { setColumnDone(column.id, !isColumnDone(column, columns)); setIsMenuOpen(false); }}
+                style={{ background: 'none', border: 'none', textAlign: 'left', padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px', color: 'var(--color-text-primary)' }}
+              >
+                {isColumnDone(column, columns) ? 'Quitar de terminadas' : 'Marcar como terminada'}
+              </button>
               <button 
                 onClick={() => { duplicateColumn(column.id); setIsMenuOpen(false); }} 
                 style={{ background: 'none', border: 'none', textAlign: 'left', padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px', color: 'var(--color-text-primary)' }}

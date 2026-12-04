@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { X, Camera, Save, User as UserIcon, Mail, Shield } from 'lucide-react';
+import { X, Camera, Save, User as UserIcon, Mail, Shield, Lock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../ui/Avatar';
 import ImageCropper from '../ui/ImageCropper';
@@ -10,7 +10,11 @@ import './UserProfileModal.css';
  * Allows changing the name and selecting a profile theme color.
  */
 export default function UserProfileModal({ isOpen, onClose }) {
-  const { currentUser, updateUserProfile } = useAuth();
+  const { currentUser, updateUserProfile, updatePassword } = useAuth();
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [pwMsg, setPwMsg] = useState(null);
+  const [pwLoading, setPwLoading] = useState(false);
   
   const [fullName, setFullName] = useState(currentUser?.fullName || '');
   const [selectedColor, setSelectedColor] = useState(currentUser?.color || '#4A90D9');
@@ -48,6 +52,19 @@ export default function UserProfileModal({ isOpen, onClose }) {
   const handleCropCancel = () => {
     setShowCropper(false);
     setRawImage(null);
+  };
+
+  const handleChangePassword = async () => {
+    setPwMsg(null);
+    if (newPassword.length < 6) return setPwMsg({ error: 'La contraseña debe tener al menos 6 caracteres.' });
+    if (newPassword !== confirmPassword) return setPwMsg({ error: 'Las contraseñas no coinciden.' });
+    setPwLoading(true);
+    const err = await updatePassword(newPassword);
+    setPwLoading(false);
+    if (err) return setPwMsg({ error: 'No se pudo cambiar la contraseña: ' + err });
+    setNewPassword('');
+    setConfirmPassword('');
+    setPwMsg({ ok: 'Contraseña actualizada.' });
   };
 
   const handleSave = async (e) => {
@@ -150,6 +167,26 @@ export default function UserProfileModal({ isOpen, onClose }) {
                   />
                 ))}
               </div>
+            </div>
+
+            <div className="profile-modal__field">
+              <label>Cambiar contraseña</label>
+              <div className="profile-modal__input-wrapper">
+                <Lock size={18} className="profile-modal__input-icon" />
+                <input type="password" value={newPassword} onChange={e => setNewPassword(e.target.value)}
+                  placeholder="Nueva contraseña" autoComplete="new-password" />
+              </div>
+              <div className="profile-modal__input-wrapper" style={{ marginTop: 8 }}>
+                <Lock size={18} className="profile-modal__input-icon" />
+                <input type="password" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)}
+                  placeholder="Repite la contraseña" autoComplete="new-password" />
+              </div>
+              <button type="button" className="profile-modal__btn-cancel" style={{ marginTop: 8 }}
+                disabled={pwLoading || !newPassword} onClick={handleChangePassword}>
+                {pwLoading ? 'Guardando…' : 'Actualizar contraseña'}
+              </button>
+              {pwMsg?.error && <p className="profile-modal__field-hint" style={{ color: 'var(--color-danger)' }}>{pwMsg.error}</p>}
+              {pwMsg?.ok && <p className="profile-modal__field-hint" style={{ color: 'var(--color-success)' }}>{pwMsg.ok}</p>}
             </div>
           </div>
 

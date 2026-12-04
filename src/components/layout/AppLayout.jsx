@@ -3,6 +3,8 @@ import Sidebar from './Sidebar';
 import Header from './Header';
 import SubNav from './SubNav';
 import KanbanBoard from '../board/KanbanBoard';
+import UsersPanel from '../admin/UsersPanel';
+import { useAuth } from '../../context/AuthContext';
 import DashboardOverview from '../dashboard/DashboardOverview';
 import './AppLayout.css';
 
@@ -11,6 +13,7 @@ import './AppLayout.css';
  */
 export default function AppLayout() {
   const { activeView } = useView();
+  const { activeRole } = useAuth();
 
   return (
     <div className="app-layout">
@@ -21,6 +24,8 @@ export default function AppLayout() {
         <main className="app-layout__content">
           {activeView === 'dashboard' ? (
             <DashboardOverview />
+          ) : activeView === 'users' && activeRole === 'admin' ? (
+            <UsersPanel />
           ) : (
             <KanbanBoard />
           )}

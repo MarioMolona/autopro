@@ -131,6 +131,7 @@ export const MOCK_COLUMNS = [
   },
   {
     id: 'col-009',
+    isDone: true,
     name: 'Aprobación Final',
     position: 8,
     wipLimit: 2,
@@ -138,6 +139,7 @@ export const MOCK_COLUMNS = [
   },
   {
     id: 'col-010',
+    isDone: true,
     name: 'Listo para Producción',
     position: 9,
     wipLimit: null,
@@ -405,6 +407,8 @@ export const MOCK_NOTIFICATIONS = [
     userId: 'usr-001',
     type: 'mention',
     payload: {
+      cardId: 'card-004',
+      commentId: 'cmt-001',
       cardTitle: 'Benchmark: Canales de Tech en LATAM',
       mentionedBy: 'AI Writer',
     },

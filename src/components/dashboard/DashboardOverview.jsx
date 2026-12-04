@@ -1,29 +1,42 @@
 import { useAuth } from '../../context/AuthContext';
-import { useBoard } from '../../context/BoardContext';
-import { 
-  CheckCircle2, 
-  Clock, 
-  AlertCircle, 
-  TrendingUp, 
-  Users, 
-  MessageSquare,
-  Sparkles
+import { useBoard, isColumnDone } from '../../context/BoardContext';
+import { useView } from '../../context/ViewContext';
+import {
+  CheckCircle2,
+  Clock,
+  AlertCircle,
+  TrendingUp,
 } from 'lucide-react';
 import './DashboardOverview.css';
 
+const PRIORITY_LABEL = { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' };
+
+/** Fragmento del comentario alrededor de la mención (@nombre). */
+function mentionSnippet(text = '', name = '') {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  const idx = name ? clean.toLowerCase().indexOf(`@${name.toLowerCase()}`) : clean.indexOf('@');
+  const start = Math.max(0, (idx < 0 ? 0 : idx) - 40);
+  const snippet = clean.slice(start, start + 120);
+  return `${start > 0 ? '…' : ''}${snippet}${start + 120 < clean.length ? '…' : ''}`;
+}
+
 /**
- * Dashboard Overview component with project stats and recent activity.
- * Designed to provide a high-level summary of the project state.
+ * Dashboard: estadísticas, mis asignaciones, equipo y últimas menciones.
  */
 export default function DashboardOverview() {
-  const { allUsers, notifications } = useAuth();
-  const { columns, cards } = useBoard();
+  const { currentUser, allUsers, notifications, markNotificationAsRead } = useAuth();
+  const { columns, cards, comments, setSelectedCard, setHighlightedCommentId } = useBoard();
+  const { setActiveView } = useView();
 
-  // Simple stats calculation
-  const totalTasks = cards.length;
-  const inProgressTasks = cards.filter(c => c.columnId !== 'col-001' && c.columnId !== 'col-010').length;
-  const completedTasks = cards.filter(c => c.columnId === 'col-010').length;
-  const urgentTasks = cards.filter(c => c.priority === 'urgent' || c.priority === 'high').length;
+  const activeCards = cards.filter(c => !c.archived);
+  const doneIds = new Set(columns.filter(col => isColumnDone(col, columns)).map(col => col.id));
+  const firstColumnId = [...columns].sort((a, b) => a.position - b.position)[0]?.id;
+
+  const totalTasks = activeCards.length;
+  const completedTasks = activeCards.filter(c => doneIds.has(c.columnId)).length;
+  const inProgressTasks = activeCards.filter(c => !doneIds.has(c.columnId) && c.columnId !== firstColumnId).length;
+  const urgentTasks = activeCards.filter(c => !doneIds.has(c.columnId) && (c.priority === 'urgent' || c.priority === 'high')).length;
 
   const stats = [
     { label: 'Tareas Totales', value: totalTasks, icon: CheckCircle2, color: 'var(--color-primary-500)' },
@@ -31,6 +44,30 @@ export default function DashboardOverview() {
     { label: 'Completadas', value: completedTasks, icon: TrendingUp, color: 'var(--color-success)' },
     { label: 'Urgentes', value: urgentTasks, icon: AlertCircle, color: 'var(--color-danger)' },
   ];
+
+  // Mis asignaciones: tarjetas asignadas al usuario y no terminadas
+  const myAssignments = activeCards
+    .filter(c => (c.assignees || []).includes(currentUser?.id) && !doneIds.has(c.columnId))
+    .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+
+  // Menciones (más recientes primero)
+  const mentions = notifications
+    .filter(n => n.type === 'mention')
+    .slice()
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  const openCard = (cardId, commentId) => {
+    const card = cards.find(c => String(c.id) === String(cardId));
+    if (!card) return;
+    setActiveView('projects');
+    if (commentId) setHighlightedCommentId(commentId);
+    setSelectedCard(card);
+  };
+
+  const openMention = (notif) => {
+    if (!notif.isRead) markNotificationAsRead(notif.id);
+    openCard(notif.payload?.cardId, notif.payload?.commentId);
+  };
 
   return (
     <div className="dashboard-overview">
@@ -56,20 +93,20 @@ export default function DashboardOverview() {
       <div className="dashboard-overview__content">
         <section className="dashboard-section dashboard-section--activity">
           <div className="dashboard-section__header">
-            <h2 className="dashboard-section__title">Actividad Reciente</h2>
-            <button className="dashboard-section__link">Ver Todo</button>
+            <h2 className="dashboard-section__title">Mis asignaciones</h2>
+            <span className="dashboard-section__count">{myAssignments.length}</span>
           </div>
-          <div className="activity-feed">
-            {notifications.slice(0, 5).map((notif, i) => (
-              <div key={i} className="activity-item">
-                <div className="activity-item__avatar">
-                  <div className="activity-item__dot" style={{ backgroundColor: i % 2 === 0 ? 'var(--color-primary-500)' : 'var(--color-success)' }} />
-                </div>
-                <div className="activity-item__text">
-                  <p className="activity-item__message">{notif.message}</p>
-                  <span className="activity-item__time">Hace {i + 1} horas</span>
-                </div>
-              </div>
+          <div className="assignment-list">
+            {myAssignments.length === 0 && <p className="dashboard-empty">No tienes tarjetas asignadas pendientes.</p>}
+            {myAssignments.map((card) => (
+              <button key={card.id} className="assignment-item" onClick={() => openCard(card.id)}>
+                <span className="assignment-item__title">{card.title}</span>
+                <span className="assignment-item__meta">
+                  {columns.find(c => c.id === card.columnId)?.name || '—'}
+                  {card.priority ? ` · ${PRIORITY_LABEL[card.priority] || card.priority}` : ''}
+                  {card.dueDate ? ` · vence ${new Date(card.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : ''}
+                </span>
+              </button>
             ))}
           </div>
         </section>
@@ -77,7 +114,6 @@ export default function DashboardOverview() {
         <section className="dashboard-section dashboard-section--team">
           <div className="dashboard-section__header">
             <h2 className="dashboard-section__title">Equipo en Línea</h2>
-            <button className="dashboard-section__link">Gestionar</button>
           </div>
           <div className="team-status-list">
             {allUsers.slice(0, 5).map((user) => (
@@ -93,19 +129,32 @@ export default function DashboardOverview() {
         </section>
       </div>
 
-      <section className="dashboard-section dashboard-section--ai-summary">
+      <section className="dashboard-section dashboard-section--mentions">
         <div className="dashboard-section__header">
-          <div className="dashboard-section__title-group">
-            <Sparkles size={20} className="ai-summary__icon" />
-            <h2 className="dashboard-section__title">Resumen del Proyecto (IA)</h2>
-          </div>
-          <span className="ai-summary__badge">Beta</span>
+          <h2 className="dashboard-section__title">Últimas menciones</h2>
+          <span className="dashboard-section__count">{mentions.length}</span>
         </div>
-        <div className="ai-summary__content">
-          <div className="ai-summary__placeholder">
-            <p>Generando resumen inteligente del estado de tus proyectos...</p>
-            <div className="ai-summary__shimmer" />
-          </div>
+        <div className="mention-list">
+          {mentions.length === 0 && <p className="dashboard-empty">Nadie te ha mencionado todavía.</p>}
+          {mentions.map((notif) => {
+            const comment = comments.find(c => String(c.id) === String(notif.payload?.commentId));
+            const snippet = mentionSnippet(comment?.content, currentUser?.fullName);
+            return (
+              <button
+                key={notif.id}
+                className={`mention-item ${notif.isRead ? 'mention-item--seen' : ''}`}
+                onClick={() => openMention(notif)}
+              >
+                <span className="mention-item__title">
+                  {notif.payload?.mentionedBy} te mencionó en "{notif.payload?.cardTitle}"
+                </span>
+                {snippet && <span className="mention-item__snippet">{snippet}</span>}
+                <span className="mention-item__date">
+                  {new Date(notif.createdAt).toLocaleString('es-ES', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </section>
     </div>

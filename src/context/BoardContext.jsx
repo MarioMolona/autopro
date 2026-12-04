@@ -11,6 +11,15 @@ export function useBoard() {
   return context;
 }
 
+const DEFAULT_DONE_COLUMNS = ['col-009', 'col-010'];
+
+/** ¿La columna cuenta como "terminada"? Usa el campo isDone; si la migración 002 aún no existe, usa las columnas por defecto. */
+export function isColumnDone(column, columns) {
+  if (!column) return false;
+  const hasFlag = columns.some((c) => typeof c.isDone === 'boolean');
+  return hasFlag ? column.isDone === true : DEFAULT_DONE_COLUMNS.includes(column.id);
+}
+
 export function BoardProvider({ children }) {
   const [columns, setColumns] = useState([]);
   const [cards, setCards] = useState([]);
@@ -294,6 +303,16 @@ export function BoardProvider({ children }) {
     }
   }, [columns]);
 
+  const setColumnDone = useCallback(async (columnId, isDone) => {
+    const prevCols = [...columns];
+    setColumns((prev) => prev.map((col) => col.id === columnId ? { ...col, isDone } : col));
+    const { error } = await supabase.from('columns').update({ isDone }).eq('id', columnId);
+    if (error) {
+      setColumns(prevCols); // Rollback
+      alert('No se pudo marcar la columna. ¿Ya ejecutaste la migración 002 en Supabase? ' + error.message);
+    }
+  }, [columns]);
+
   const duplicateColumn = useCallback(async (columnId) => {
     const colToDuplicate = columns.find(c => c.id === columnId);
     if (!colToDuplicate) return;
@@ -401,6 +420,8 @@ export function BoardProvider({ children }) {
       clearColumn,
       deleteColumn,
       updateColumn,
+      setColumnDone,
+      isColumnDone,
       duplicateColumn,
       moveColumn,
       getColumnsWithCards,
@@ -430,6 +451,7 @@ export function BoardProvider({ children }) {
       clearColumn,
       deleteColumn,
       updateColumn,
+      setColumnDone,
       duplicateColumn,
       moveColumn,
       getColumnsWithCards,
