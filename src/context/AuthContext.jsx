@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
-import { supabase } from '../utils/supabase';
+import { createClient } from '@supabase/supabase-js';
+import { supabase, isDemoMode } from '../utils/supabase';
 
 const AuthContext = createContext(null);
 
@@ -104,6 +105,47 @@ export function AuthProvider({ children }) {
     return error ? error.message : null;
   }, []);
 
+  /**
+   * Invita a un usuario nuevo (solo admin): crea su cuenta de acceso y su perfil.
+   * La cuenta se crea con un cliente aparte para no cerrar la sesión del admin.
+   * Supabase le envía un correo de confirmación; hasta confirmarlo no puede entrar.
+   */
+  const inviteUser = useCallback(async ({ fullName, email, role, password }) => {
+    if (currentUser?.role !== 'admin') return 'Solo un administrador puede invitar usuarios.';
+    const cleanEmail = email.trim().toLowerCase();
+    if (allUsers.some((u) => u.email.toLowerCase() === cleanEmail)) return 'Ese correo ya está registrado.';
+
+    if (!isDemoMode) {
+      const tempClient = createClient(
+        import.meta.env.VITE_SUPABASE_URL,
+        import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } }
+      );
+      const { error: signUpError } = await tempClient.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: { emailRedirectTo: window.location.origin },
+      });
+      if (signUpError) return 'No se pudo crear la cuenta: ' + signUpError.message;
+    }
+
+    const colors = ['#4A90D9', '#38C97A', '#F5A623', '#E74C3C', '#9B59B6', '#1ABC9C', '#3498DB', '#E67E22'];
+    const { error } = await supabase.from('users').insert({
+      id: `usr-${Date.now()}`,
+      email: cleanEmail,
+      fullName: fullName.trim(),
+      role,
+      isActive: true,
+      isAiAgent: false,
+      avatarUrl: null,
+      initials: fullName.trim().split(/\s+/).map((n) => n[0]).join('').toUpperCase().slice(0, 2),
+      color: colors[Math.floor(Math.random() * colors.length)],
+    });
+    if (error) return 'La cuenta se creó, pero falló el perfil: ' + error.message;
+    await fetchUsers();
+    return null;
+  }, [currentUser, allUsers, fetchUsers]);
+
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
     setCurrentUser(null);
@@ -161,6 +203,7 @@ export function AuthProvider({ children }) {
       login,
       logout,
       isRecovery,
+      inviteUser,
       resetPassword,
       updatePassword,
       notifications,
@@ -188,6 +231,7 @@ export function AuthProvider({ children }) {
       markAllNotificationsAsRead,
       updateUserProfile,
       insertNotification,
+      inviteUser,
       allUsers,
     ]
   );
