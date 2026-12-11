@@ -27,6 +27,8 @@ export function BoardProvider({ children }) {
   const [comments, setComments] = useState([]);
   const [selectedCard, setSelectedCard] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [subtasks, setSubtasks] = useState([]);
+  const [filters, setFilters] = useState({ assignee: '', priority: '', label: '', dueFrom: '', dueTo: '' });
   const [loading, setLoading] = useState(true);
   const [highlightedCommentId, setHighlightedCommentId] = useState(null);
 
@@ -41,6 +43,7 @@ export function BoardProvider({ children }) {
       supabase.from('card_labels').select('*'),
     ]);
 
+    supabase.from('card_subtasks').select('*').order('position', { ascending: true }).then(({ data }) => { if (data) setSubtasks(data); });
     if (colsRes.data) setColumns(colsRes.data);
     if (labelsRes.data) setLabels(labelsRes.data);
     if (commentsRes.data) setComments(commentsRes.data);
@@ -119,7 +122,7 @@ export function BoardProvider({ children }) {
       ...cardData,
     };
 
-    const { assignees, labels, ...dbCard } = newCard;
+    const { assignees, labels, subtasks: templateSubtasks, ...dbCard } = newCard;
     
     // Optimistic UI
     setCards((prev) => [...prev, { ...dbCard, id: tempId, assignees: assignees || [], labels: labels || [] }]);
@@ -131,8 +134,26 @@ export function BoardProvider({ children }) {
       return null;
     }
     
+    // Guardar asignados y etiquetas (viven en tablas aparte)
+    if (assignees?.length) {
+      const { error: aErr } = await supabase.from('card_assignees').insert(assignees.map((userId) => ({ cardId: data.id, userId })));
+      if (aErr) console.error('Error al guardar asignados:', aErr.message);
+    }
+    if (labels?.length) {
+      const { error: lErr } = await supabase.from('card_labels').insert(labels.map((labelId) => ({ cardId: data.id, labelId })));
+      if (lErr) console.error('Error al guardar etiquetas:', lErr.message);
+    }
+    let created = [];
+    if (templateSubtasks?.length) {
+      const { data: st, error: sErr } = await supabase.from('card_subtasks')
+        .insert(templateSubtasks.map((title, i) => ({ cardId: data.id, title, position: i }))).select();
+      if (sErr) console.error('Error al crear subtareas:', sErr.message);
+      else created = st || [];
+      if (created.length) setSubtasks((prev) => [...prev, ...created]);
+    }
+
     // Replace temp ID with real ID
-    setCards(prev => prev.map(c => c.id === tempId ? { ...c, id: data.id, assignees: assignees || [], labels: labels || [] } : c));
+    setCards(prev => prev.map(c => c.id === tempId ? { ...c, id: data.id, assignees: assignees || [], labels: labels || [], subtasksTotal: created.length, subtasksDone: 0 } : c));
     return data;
   }, [cards]);
 
@@ -153,8 +174,26 @@ export function BoardProvider({ children }) {
       if (error) {
         setCards(prevCards); // Rollback
         alert('Error al actualizar la tarjeta: ' + error.message);
+        return;
       }
     }
+
+    // Asignados y etiquetas se guardan en tablas aparte
+    const prevCard = prevCards.find((c) => c.id === cardId);
+    const syncJoin = async (table, field, before, after) => {
+      const added = after.filter((id) => !before.includes(id));
+      const removed = before.filter((id) => !after.includes(id));
+      if (added.length) {
+        const { error } = await supabase.from(table).insert(added.map((id) => ({ cardId, [field]: id })));
+        if (error) { setCards(prevCards); alert('Error al guardar: ' + error.message); return; }
+      }
+      if (removed.length) {
+        const { error } = await supabase.from(table).delete().eq('cardId', cardId).in(field, removed);
+        if (error) { setCards(prevCards); alert('Error al guardar: ' + error.message); }
+      }
+    };
+    if (updates.assignees && prevCard) await syncJoin('card_assignees', 'userId', prevCard.assignees || [], updates.assignees);
+    if (updates.labels && prevCard) await syncJoin('card_labels', 'labelId', prevCard.labels || [], updates.labels);
   }, [cards]);
 
   const moveCard = useCallback(async (cardId, targetColumnId, targetPosition) => {
@@ -313,6 +352,62 @@ export function BoardProvider({ children }) {
     }
   }, [columns]);
 
+  const setColumnNotify = useCallback(async (columnId, notifyOnEnter) => {
+    const prevCols = [...columns];
+    setColumns((prev) => prev.map((col) => col.id === columnId ? { ...col, notifyOnEnter } : col));
+    const { error } = await supabase.from('columns').update({ notifyOnEnter }).eq('id', columnId);
+    if (error) {
+      setColumns(prevCols);
+      alert('Error al cambiar el aviso de la columna: ' + error.message);
+    }
+  }, [columns]);
+
+  const syncCardCounts = (cardId, list) => {
+    const mine = list.filter((t) => t.cardId === cardId);
+    setCards((prev) => prev.map((c) => c.id === cardId
+      ? { ...c, subtasksTotal: mine.length, subtasksDone: mine.filter((t) => t.isDone).length } : c));
+  };
+
+  const addSubtask = useCallback(async (cardId, title) => {
+    const position = subtasks.filter((t) => t.cardId === cardId).length;
+    const { data, error } = await supabase.from('card_subtasks').insert({ cardId, title, position }).select().single();
+    if (error) {
+      alert('No se pudo crear la subtarea. ¿Ya ejecutaste la migración 004 en Supabase? ' + error.message);
+      return;
+    }
+    const next = [...subtasks, data];
+    setSubtasks(next);
+    syncCardCounts(cardId, next);
+  }, [subtasks]);
+
+  const toggleSubtask = useCallback(async (subtaskId) => {
+    const current = subtasks.find((t) => t.id === subtaskId);
+    if (!current) return;
+    const next = subtasks.map((t) => t.id === subtaskId ? { ...t, isDone: !t.isDone } : t);
+    setSubtasks(next);
+    syncCardCounts(current.cardId, next);
+    const { error } = await supabase.from('card_subtasks').update({ isDone: !current.isDone }).eq('id', subtaskId);
+    if (error) {
+      setSubtasks(subtasks);
+      syncCardCounts(current.cardId, subtasks);
+      alert('Error al actualizar la subtarea: ' + error.message);
+    }
+  }, [subtasks]);
+
+  const deleteSubtask = useCallback(async (subtaskId) => {
+    const current = subtasks.find((t) => t.id === subtaskId);
+    if (!current) return;
+    const next = subtasks.filter((t) => t.id !== subtaskId);
+    setSubtasks(next);
+    syncCardCounts(current.cardId, next);
+    const { error } = await supabase.from('card_subtasks').delete().eq('id', subtaskId);
+    if (error) {
+      setSubtasks(subtasks);
+      syncCardCounts(current.cardId, subtasks);
+      alert('Error al borrar la subtarea: ' + error.message);
+    }
+  }, [subtasks]);
+
   const duplicateColumn = useCallback(async (columnId) => {
     const colToDuplicate = columns.find(c => c.id === columnId);
     if (!colToDuplicate) return;
@@ -387,17 +482,25 @@ export function BoardProvider({ children }) {
         .sort((a, b) => a.position - b.position);
 
       if (searchQuery) {
-        columnCards = columnCards.filter(card => 
-          card.title.toLowerCase().includes(searchQuery.toLowerCase())
+        const q = searchQuery.toLowerCase();
+        columnCards = columnCards.filter(card =>
+          card.title.toLowerCase().includes(q) ||
+          (card.description || '').toLowerCase().includes(q) ||
+          (card.labels || []).some(id => (labels.find(l => l.id === id)?.name || '').toLowerCase().includes(q))
         );
       }
+      if (filters.assignee) columnCards = columnCards.filter(c => (c.assignees || []).includes(filters.assignee));
+      if (filters.priority) columnCards = columnCards.filter(c => c.priority === filters.priority);
+      if (filters.label) columnCards = columnCards.filter(c => (c.labels || []).includes(filters.label));
+      if (filters.dueFrom) columnCards = columnCards.filter(c => c.dueDate && String(c.dueDate).slice(0, 10) >= filters.dueFrom);
+      if (filters.dueTo) columnCards = columnCards.filter(c => c.dueDate && String(c.dueDate).slice(0, 10) <= filters.dueTo);
         
       return {
         ...column,
         cards: columnCards,
       };
     });
-  }, [columns, cards, searchQuery]);
+  }, [columns, cards, labels, searchQuery, filters]);
 
   const value = useMemo(
     () => ({
@@ -421,6 +524,13 @@ export function BoardProvider({ children }) {
       deleteColumn,
       updateColumn,
       setColumnDone,
+      setColumnNotify,
+      subtasks,
+      addSubtask,
+      toggleSubtask,
+      deleteSubtask,
+      filters,
+      setFilters,
       isColumnDone,
       duplicateColumn,
       moveColumn,
@@ -452,6 +562,12 @@ export function BoardProvider({ children }) {
       deleteColumn,
       updateColumn,
       setColumnDone,
+      setColumnNotify,
+      subtasks,
+      addSubtask,
+      toggleSubtask,
+      deleteSubtask,
+      filters,
       duplicateColumn,
       moveColumn,
       getColumnsWithCards,

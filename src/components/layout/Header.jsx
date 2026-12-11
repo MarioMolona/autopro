@@ -135,8 +135,12 @@ export default function Header() {
                       >
                         <div className="header__notification-info">
                           <p className="header__notification-text">
-                            {notification.type === 'mention' 
+                            {notification.type === 'mention'
                               ? `${notification.payload?.mentionedBy} te mencionó en "${notification.payload?.cardTitle}"`
+                              : notification.type === 'assignment'
+                              ? `${notification.payload?.assignedBy || 'Alguien'} te asignó la tarjeta "${notification.payload?.cardTitle}"`
+                              : notification.type === 'card_moved'
+                              ? `"${notification.payload?.cardTitle}" pasó a "${notification.payload?.columnName}"${notification.payload?.movedBy ? ` (por ${notification.payload.movedBy})` : ''}`
                               : notification.message || 'Nueva notificación'}
                           </p>
                           <span className="header__notification-date">

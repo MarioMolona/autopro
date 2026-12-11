@@ -33,7 +33,7 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
   });
 
   const { activeRole } = useAuth();
-  const { updateColumn, duplicateColumn, deleteColumn, setColumnDone, columns, isColumnDone } = useBoard();
+  const { updateColumn, duplicateColumn, deleteColumn, setColumnDone, setColumnNotify, columns, isColumnDone } = useBoard();
   const isAdmin = activeRole === 'admin';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isRenaming, setIsRenaming] = useState(false);
@@ -111,6 +111,7 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
             <h3 className="kanban-column__title">
               {column.name}
               {isColumnDone(column, columns) && <span title="Columna terminada" style={{ marginLeft: 6, color: 'var(--color-success)' }}>✓</span>}
+              {column.notifyOnEnter && <span title="Avisa a los asignados al entrar una tarjeta" style={{ marginLeft: 6 }}>🔔</span>}
             </h3>
           )}
           <span className="kanban-column__count">
@@ -140,6 +141,12 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
                 style={{ background: 'none', border: 'none', textAlign: 'left', padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px', color: 'var(--color-text-primary)' }}
               >
                 {isColumnDone(column, columns) ? 'Quitar de terminadas' : 'Marcar como terminada'}
+              </button>
+              <button
+                onClick={() => { setColumnNotify(column.id, !column.notifyOnEnter); setIsMenuOpen(false); }}
+                style={{ background: 'none', border: 'none', textAlign: 'left', padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px', color: 'var(--color-text-primary)' }}
+              >
+                {column.notifyOnEnter ? 'Quitar aviso al entrar' : 'Avisar al entrar tarjeta'}
               </button>
               <button 
                 onClick={() => { duplicateColumn(column.id); setIsMenuOpen(false); }} 

@@ -1,0 +1,19 @@
+/* Subtareas */
+.subtasks__bar { height: 6px; background: var(--color-neutral-100); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+.subtasks__bar-fill { height: 100%; background: var(--color-success); transition: width .2s; }
+.subtasks__list { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.subtasks__item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 6px; border-radius: 6px; }
+.subtasks__item:hover { background: var(--color-neutral-50, #f6f7f9); }
+.subtasks__item label { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 14px; flex: 1; }
+.subtasks__item--done span { text-decoration: line-through; color: var(--color-text-tertiary, #9aa0aa); }
+.subtasks__delete { background: none; border: none; cursor: pointer; color: var(--color-text-tertiary, #9aa0aa); padding: 4px; }
+.subtasks__delete:hover { color: var(--color-danger); }
+.subtasks__add input { width: 100%; padding: 8px 10px; border: 1px dashed var(--color-border); border-radius: 6px; font-size: 13px; background: transparent; }
+.subtasks__add input:focus { outline: none; border-style: solid; border-color: var(--color-primary-500); }
+
+/* Historial */
+.activity__toggle { cursor: pointer; user-select: none; }
+.activity__chevron { font-size: 10px; margin-left: 4px; color: var(--color-text-tertiary, #9aa0aa); }
+.activity__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
+.activity__item { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 6px 8px; border-left: 2px solid var(--color-border); }
+.activity__time { color: var(--color-text-tertiary, #9aa0aa); font-size: 11px; white-space: nowrap; }

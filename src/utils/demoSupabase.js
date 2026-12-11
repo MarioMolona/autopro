@@ -17,6 +17,8 @@ const db = {
   comments: clone(MOCK_COMMENTS),
   notifications: clone(MOCK_NOTIFICATIONS),
   attachments: [],
+  card_subtasks: [],
+  activity_log: [],
   pushSubscriptions: [],
   cards: MOCK_CARDS.map(({ assignees, labels, ...c }) => clone(c)),
   card_assignees: MOCK_CARDS.flatMap((c) => (c.assignees || []).map((userId) => ({ cardId: c.id, userId }))),
@@ -24,6 +26,14 @@ const db = {
 };
 
 const demoUser = db.users.find((u) => u.role === 'admin') || db.users[0];
+
+let seq = 1;
+const logActivity = (cardId, actionType, oldValue, newValue) =>
+  db.activity_log.push({ id: seq++, cardId, actorId: demoUser.id, actionType, oldValue, newValue, createdAt: new Date().toISOString() });
+
+// Historial de ejemplo
+logActivity('card-001', 'card_created', null, { title: 'creada' });
+logActivity('card-001', 'assignee_added', null, { userId: 'usr-002' });
 let session = { user: { id: demoUser.id, email: demoUser.email } };
 const listeners = new Set();
 const emit = (event) => listeners.forEach((cb) => cb(event, session));
@@ -65,15 +75,31 @@ class Query {
           const i = rows.findIndex((r) => r[this.opts.onConflict] === row[this.opts.onConflict]);
           if (i >= 0) { rows[i] = { ...rows[i], ...row }; return rows[i]; }
         }
-        if (['users', 'columns', 'labels', 'comments', 'cards', 'notifications', 'attachments'].includes(this.table) && !row.id) row.id = uid();
+        if (['users', 'columns', 'labels', 'comments', 'cards', 'notifications', 'attachments', 'card_subtasks'].includes(this.table) && !row.id) row.id = uid();
         rows.push(row);
+        if (this.table === 'cards') logActivity(row.id, 'card_created', null, { title: row.title });
+        if (this.table === 'card_assignees') {
+          logActivity(row.cardId, 'assignee_added', null, { userId: row.userId });
+          if (row.userId !== demoUser.id) {
+            db.notifications.push({
+              id: `notif-${uid()}`, userId: row.userId, type: 'assignment', isRead: false, createdAt: new Date().toISOString(),
+              payload: { cardId: row.cardId, cardTitle: db.cards.find((c) => c.id === row.cardId)?.title, assignedBy: demoUser.fullName },
+            });
+          }
+        }
         return row;
       });
     } else if (this.op === 'update') {
       out = rows.filter(match);
-      out.forEach((r) => Object.assign(r, clone(this.payload)));
+      out.forEach((r) => {
+        if (this.table === 'cards' && this.payload.columnId && this.payload.columnId !== r.columnId) {
+          logActivity(r.id, 'card_moved', r.columnId, this.payload.columnId);
+        }
+        Object.assign(r, clone(this.payload));
+      });
     } else if (this.op === 'delete') {
       out = rows.filter(match);
+      if (this.table === 'card_assignees') out.forEach((r) => logActivity(r.cardId, 'assignee_removed', { userId: r.userId }, null));
       db[this.table] = rows.filter((r) => !match(r));
     } else {
       out = rows.filter(match);

@@ -7,6 +7,8 @@ import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
 import MentionsList from './MentionsList';
 import EditLabelsModal from './EditLabelsModal';
+import CardSubtasks from './CardSubtasks';
+import CardActivity from './CardActivity';
 import './CardDetailModal.css';
 import { supabase } from '../../utils/supabase';
 
@@ -436,6 +438,8 @@ export default function CardDetailModal({ card, onClose }) {
             )}
           </section>
 
+          <CardSubtasks cardId={currentCard.id} />
+
           {/* Comments */}
           <section className="card-detail__section">
             <h3 className="card-detail__section-title">
@@ -555,6 +559,8 @@ export default function CardDetailModal({ card, onClose }) {
               )}
             </div>
           </section>
+
+          <CardActivity card={currentCard} />
         </div>
 
         {/* Sidebar */}

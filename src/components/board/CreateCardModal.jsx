@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CARD_TEMPLATES } from '../../data/cardTemplates';
 import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
 import Modal from '../ui/Modal';
@@ -27,8 +28,22 @@ export default function CreateCardModal({ columnId, onClose }) {
   const [dueDate, setDueDate] = useState('');
   const [selectedAssignees, setSelectedAssignees] = useState([currentUser.id]);
   const [selectedLabels, setSelectedLabels] = useState([]);
+  const [templateId, setTemplateId] = useState('');
 
   const column = columns.find((c) => c.id === columnId);
+
+  const template = CARD_TEMPLATES.find((t) => t.id === templateId);
+
+  const applyTemplate = (id) => {
+    const t = CARD_TEMPLATES.find((x) => x.id === id);
+    setTemplateId(id);
+    if (!t) { setDescription(''); return; }
+    setDescription(t.description);
+    setPriority(t.priority);
+    setSelectedLabels(
+      labels.filter((l) => t.labelNames.some((n) => n.toLowerCase() === l.name.toLowerCase())).map((l) => l.id)
+    );
+  };
 
   const toggleAssignee = (userId) => {
     setSelectedAssignees((prev) =>
@@ -54,6 +69,7 @@ export default function CreateCardModal({ columnId, onClose }) {
       createdBy: currentUser.id,
       assignees: selectedAssignees,
       labels: selectedLabels,
+      subtasks: template ? template.subtasks : [],
     });
 
     onClose();
@@ -62,6 +78,26 @@ export default function CreateCardModal({ columnId, onClose }) {
   return (
     <Modal isOpen={true} onClose={onClose} title={`Nueva tarjeta en "${column?.name}"`} size="md">
       <form className="create-card-form" onSubmit={handleSubmit}>
+        {/* Plantillas */}
+        <div className="create-card-form__field">
+          <span className="create-card-form__label">Plantilla</span>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" onClick={() => applyTemplate('')}
+              style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${!templateId ? 'var(--color-primary-500)' : 'var(--color-border)'}`, background: !templateId ? 'var(--color-primary-50)' : '#fff', cursor: 'pointer', fontSize: 13 }}>
+              En blanco
+            </button>
+            {CARD_TEMPLATES.map((t) => (
+              <button type="button" key={t.id} onClick={() => applyTemplate(t.id)}
+                style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${templateId === t.id ? 'var(--color-primary-500)' : 'var(--color-border)'}`, background: templateId === t.id ? 'var(--color-primary-50)' : '#fff', cursor: 'pointer', fontSize: 13 }}>
+                {t.icon} {t.name}
+              </button>
+            ))}
+          </div>
+          {template && <p className="create-card-form__hint" style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '6px 0 0' }}>
+            Incluye {template.subtasks.length} subtareas que podrás editar después.
+          </p>}
+        </div>
+
         {/* Title */}
         <div className="create-card-form__field">
           <label className="create-card-form__label" htmlFor="card-title">
