@@ -20,3 +20,8 @@
 .users-panel__state--on { background: #e8f7ee; color: #1a7f45; }
 .users-panel__state--off { background: #fdecea; color: #c0392b; }
 .users-panel__seen { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
+
+.users-panel__audit { margin-top: 18px; }
+.users-panel__audit ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 760px; }
+.users-panel__audit li { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 6px 10px; border-left: 3px solid var(--color-border); background: var(--color-neutral-0); }
+.users-panel__audit small { color: var(--color-text-secondary); white-space: nowrap; }

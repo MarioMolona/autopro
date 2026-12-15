@@ -15,7 +15,7 @@ import './AppLayout.css';
  */
 export default function AppLayout() {
   const { activeView } = useView();
-  const { activeRole } = useAuth();
+  const { activeRole, mfaEnabled } = useAuth();
 
   return (
     <div className="app-layout">
@@ -23,6 +23,11 @@ export default function AppLayout() {
       <Sidebar />
       <div className="app-layout__main">
         <Header />
+        {activeRole === 'admin' && mfaEnabled === false && (
+          <div role="status" style={{ background: '#fff4e0', color: '#8a5a00', fontSize: 13, padding: '6px 16px', borderBottom: '1px solid #f0d9a8' }}>
+            🔒 Protege tu cuenta de administrador: activa la verificación en dos pasos en <strong>tu foto → Mi Perfil</strong>.
+          </div>
+        )}
         {activeView === 'projects' && <SubNav />}
         <main className="app-layout__content">
           {activeView === 'dashboard' ? (

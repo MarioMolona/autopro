@@ -49,6 +49,7 @@ const logActivity = (cardId, actionType, oldValue, newValue) =>
 }
 let session = { user: { id: demoUser.id, email: demoUser.email } };
 const listeners = new Set();
+const demoMfa = { on: false, verified: false }; // en la demo, el código válido es 123456
 const emit = (event) => listeners.forEach((cb) => cb(event, session));
 
 class Query {
@@ -151,7 +152,19 @@ export const demoSupabase = {
       emit('SIGNED_IN');
       return { data: { user: session.user, session }, error: null };
     },
-    signOut: async () => { session = null; emit('SIGNED_OUT'); return { error: null }; },
+    signOut: async () => { demoMfa.verified = false; session = null; emit('SIGNED_OUT'); return { error: null }; },
+    mfa: {
+      getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: demoMfa.on && demoMfa.verified ? 'aal2' : 'aal1', nextLevel: demoMfa.on ? 'aal2' : 'aal1' }, error: null }),
+      listFactors: async () => ({ data: { totp: demoMfa.on ? [{ id: 'demo-factor', status: 'verified' }] : [], all: [] }, error: null }),
+      enroll: async () => ({ data: { id: 'demo-factor', totp: { qr_code: '', secret: 'DEMOSECRETDEMOSECRET' } }, error: null }),
+      challengeAndVerify: async ({ code }) => {
+        if (code !== '123456') return { error: { message: 'invalid' } };
+        demoMfa.on = true;
+        demoMfa.verified = true;
+        return { data: {}, error: null };
+      },
+      unenroll: async () => { demoMfa.on = false; return { data: {}, error: null }; },
+    },
     resetPasswordForEmail: async () => ({ data: {}, error: null }),
     updateUser: async () => ({ data: {}, error: null }),
   },

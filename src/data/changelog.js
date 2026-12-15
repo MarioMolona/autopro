@@ -4,9 +4,21 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.3.0',
+    date: '16 de diciembre de 2026',
+    title: 'Más seguridad y mejores avisos',
+    major: true,
+    items: [
+      'Verificación en dos pasos: actívala en tu foto → Mi Perfil. Al entrar te pedirá un código de tu app autenticadora.',
+      'Los administradores reciben alertas (también en el celular) cuando se crea un administrador, cambia un rol o se suspende una cuenta, y hay un registro de actividad en la pestaña Usuarios.',
+      '"Reportar un problema" ahora es un panel desplegable más ligero.',
+      'Notificaciones: la prueba indica a qué dispositivos llegó, e iPhone explica cómo instalar la app para recibirlas.',
+    ],
+  },
   {
     version: '1.2.0',
     date: '16 de diciembre de 2026',

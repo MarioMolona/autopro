@@ -21,6 +21,8 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [isRecovery, setIsRecovery] = useState(false);
   const [authNotice, setAuthNotice] = useState('');
+  const [mfaRequired, setMfaRequired] = useState(false);
+  const [mfaEnabled, setMfaEnabled] = useState(null);
 
   const fetchUsers = useCallback(async () => {
     const { data } = await supabase.from('users').select('*');
@@ -32,8 +34,25 @@ export function AuthProvider({ children }) {
     if (data) setNotifications(data);
   }, []);
 
+  const refreshMfaStatus = useCallback(async () => {
+    try {
+      const { data } = await supabase.auth.mfa.listFactors();
+      setMfaEnabled((data?.totp || []).some((f) => f.status === 'verified'));
+    } catch { setMfaEnabled(false); }
+  }, []);
+
   const handleSessionUser = useCallback(async (authUser) => {
     if (!authUser?.email) return;
+    // ¿Esta cuenta tiene verificación en dos pasos y falta el código? Entonces no se entra todavía.
+    try {
+      const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2') {
+        setMfaRequired(true);
+        setIsAuthenticated(false);
+        return;
+      }
+    } catch { /* sin MFA disponible: se continúa normal */ }
+    setMfaRequired(false);
     console.log('Fetching user profile for:', authUser.email);
     const { data, error } = await supabase.from('users').select('*').eq('email', authUser.email).single();
     if (error) {
@@ -52,11 +71,11 @@ export function AuthProvider({ children }) {
       setCurrentUser(data);
       setActiveRole(data.role);
       setIsAuthenticated(true);
-      await Promise.all([fetchNotifications(data.id), fetchUsers()]);
+      await Promise.all([fetchNotifications(data.id), fetchUsers(), refreshMfaStatus()]);
     } else {
       console.warn('No user profile found for email:', authUser.email);
     }
-  }, [fetchNotifications, fetchUsers]);
+  }, [fetchNotifications, fetchUsers, refreshMfaStatus]);
 
   // Initialize session and auth state listener
   useEffect(() => {
@@ -193,10 +212,53 @@ export function AuthProvider({ children }) {
     return null;
   }, []);
 
+  /** Segundo paso del inicio de sesión: valida el código de 6 dígitos de la app autenticadora. */
+  const verifyMfaChallenge = useCallback(async (code) => {
+    const { data: list, error: listError } = await supabase.auth.mfa.listFactors();
+    if (listError) return listError.message;
+    const factor = (list?.totp || []).find((f) => f.status === 'verified');
+    if (!factor) return 'No hay una verificación en dos pasos activa en esta cuenta.';
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.trim() });
+    if (error) return 'Código incorrecto o vencido. Intenta con el código nuevo.';
+    const { data: { session } } = await supabase.auth.getSession();
+    if (session?.user) await handleSessionUser(session.user);
+    return null;
+  }, [handleSessionUser]);
+
+  /** Empieza a activar la verificación en dos pasos: devuelve el QR y la clave. */
+  const startMfaEnroll = useCallback(async () => {
+    const { data: list } = await supabase.auth.mfa.listFactors();
+    for (const f of (list?.all || []).filter((x) => x.status === 'unverified')) {
+      await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'AutoPro' });
+    if (error) return { error: error.message };
+    return { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret };
+  }, []);
+
+  const confirmMfaEnroll = useCallback(async (factorId, code) => {
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+    if (error) return 'Código incorrecto. Revisa la hora de tu teléfono e inténtalo de nuevo.';
+    await refreshMfaStatus();
+    return null;
+  }, [refreshMfaStatus]);
+
+  const disableMfa = useCallback(async () => {
+    const { data: list } = await supabase.auth.mfa.listFactors();
+    for (const f of list?.totp || []) {
+      const { error } = await supabase.auth.mfa.unenroll({ factorId: f.id });
+      if (error) return error.message;
+    }
+    await refreshMfaStatus();
+    return null;
+  }, [refreshMfaStatus]);
+
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
     setCurrentUser(null);
     setIsAuthenticated(false);
+    setMfaRequired(false);
+    setMfaEnabled(null);
   }, []);
 
   const unreadNotificationsCount = useMemo(
@@ -262,6 +324,12 @@ export function AuthProvider({ children }) {
       login,
       logout,
       isRecovery,
+      mfaRequired,
+      mfaEnabled,
+      verifyMfaChallenge,
+      startMfaEnroll,
+      confirmMfaEnroll,
+      disableMfa,
       createInvitation,
       registerWithInvitation,
       authNotice,
@@ -298,6 +366,12 @@ export function AuthProvider({ children }) {
       inviteUser,
       createInvitation,
       registerWithInvitation,
+      mfaRequired,
+      mfaEnabled,
+      verifyMfaChallenge,
+      startMfaEnroll,
+      confirmMfaEnroll,
+      disableMfa,
       setUserActive,
       activeUsers,
       authNotice,

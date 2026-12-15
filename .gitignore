@@ -4,3 +4,6 @@ dist/
 .env.local
 .DS_Store
 _arbol.json
+
+# Respaldos con datos del equipo
+backups/

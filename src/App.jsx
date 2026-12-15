@@ -5,6 +5,7 @@ import BoardPage from './pages/BoardPage';
 import LoginPage from './pages/LoginPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import InvitePage from './pages/InvitePage';
+import MfaChallengePage from './pages/MfaChallengePage';
 import './styles/global.css';
 
 function SplashScreen() {
@@ -24,10 +25,14 @@ function SplashScreen() {
  * The entire app state is managed through contexts.
  */
 function AppRoutes() {
-  const { isAuthenticated, isRecovery, loading } = useAuth();
+  const { isAuthenticated, isRecovery, loading, mfaRequired } = useAuth();
 
   // Mientras se comprueba la sesión guardada no se muestra el login (evita el parpadeo al recargar).
   if (loading) return <SplashScreen />;
+
+  if (mfaRequired && !isAuthenticated) {
+    return <MfaChallengePage />;
+  }
 
   if (isRecovery) {
     return <ResetPasswordPage />;

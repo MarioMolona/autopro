@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from '../../utils/supabase';
 import { Mail, ShieldCheck, Ban, RotateCcw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../ui/Avatar';
@@ -12,6 +13,14 @@ import './UsersPanel.css';
 export default function UsersPanel() {
   const { allUsers, activeRole, resetPassword, setUserActive, currentUser } = useAuth();
   const [status, setStatus] = useState({});
+  const [audit, setAudit] = useState([]);
+  const [auditOpen, setAuditOpen] = useState(false);
+
+  useEffect(() => {
+    if (!auditOpen) return;
+    supabase.from('audit_log').select('*').order('createdAt', { ascending: false }).limit(40)
+      .then(({ data }) => { if (data) setAudit(data); });
+  }, [auditOpen]);
 
   if (activeRole !== 'admin') return null;
 
@@ -106,6 +115,36 @@ export default function UsersPanel() {
           </tbody>
         </table>
       </div>
+
+      <section className="users-panel__audit">
+        <button type="button" className="users-panel__btn" onClick={() => setAuditOpen((o) => !o)}>
+          {auditOpen ? '▲' : '▼'} Registro de actividad administrativa
+        </button>
+        {auditOpen && (
+          <ul>
+            {audit.length === 0 && <li>Aún no hay eventos registrados.</li>}
+            {audit.map((e) => {
+              const who = allUsers.find((u) => u.id === e.actorId)?.fullName || 'Sistema';
+              const m = e.metadataJson || {};
+              const text = {
+                user_created: `alta de ${m.name} (${m.role})`,
+                role_changed: `cambió el rol de ${m.name}: ${m.from} → ${m.to}`,
+                user_suspended: `suspendió a ${m.name}`,
+                user_reactivated: `reactivó a ${m.name}`,
+                user_deleted: `eliminó la cuenta de ${m.name}`,
+                invitation_created: `generó una invitación (${m.role})`,
+                invitation_used: `se usó una invitación (${m.role})`,
+              }[e.action] || e.action;
+              return (
+                <li key={e.id}>
+                  <span><strong>{who}</strong> · {text}</span>
+                  <small>{new Date(e.createdAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

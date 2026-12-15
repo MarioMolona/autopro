@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "seed": "node seed.js",
     "seed:check": "node seed.js --dry-run",
-    "smoke": "node scripts/smoke-demo.mjs"
+    "smoke": "node scripts/smoke-demo.mjs",
+    "backup": "node scripts/backup.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

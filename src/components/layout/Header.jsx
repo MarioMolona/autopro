@@ -141,6 +141,8 @@ export default function Header() {
                               ? `${notification.payload?.assignedBy || 'Alguien'} te asignó la tarjeta "${notification.payload?.cardTitle}"`
                               : notification.type === 'card_moved'
                               ? `"${notification.payload?.cardTitle}" pasó a "${notification.payload?.columnName}"${notification.payload?.movedBy ? ` (por ${notification.payload.movedBy})` : ''}`
+                              : notification.type === 'security'
+                              ? (notification.payload?.message || 'Alerta de seguridad')
                               : notification.message || 'Nueva notificación'}
                           </p>
                           <span className="header__notification-date">

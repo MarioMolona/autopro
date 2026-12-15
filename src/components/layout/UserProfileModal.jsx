@@ -3,6 +3,7 @@ import { X, Camera, Save, User as UserIcon, Mail, Shield, Lock } from 'lucide-re
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../ui/Avatar';
 import ImageCropper from '../ui/ImageCropper';
+import MfaSection from './MfaSection';
 import './UserProfileModal.css';
 
 /**
@@ -188,6 +189,8 @@ export default function UserProfileModal({ isOpen, onClose }) {
               {pwMsg?.error && <p className="profile-modal__field-hint" style={{ color: 'var(--color-danger)' }}>{pwMsg.error}</p>}
               {pwMsg?.ok && <p className="profile-modal__field-hint" style={{ color: 'var(--color-success)' }}>{pwMsg.ok}</p>}
             </div>
+
+            <MfaSection />
           </div>
 
           <div className="profile-modal__footer">
