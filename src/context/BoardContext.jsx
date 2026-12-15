@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import { supabase } from '../utils/supabase';
+import { safeFileName } from '../utils/fileRules';
 
 const BoardContext = createContext(null);
 
@@ -241,7 +242,7 @@ export function BoardProvider({ children }) {
   }, [cards]);
 
   const uploadFile = async (file) => {
-    const fileName = `${Date.now()}-${file.name}`;
+    const fileName = safeFileName(file.name);
     const { error } = await supabase.storage
       .from('attachments')
       .upload(fileName, file);

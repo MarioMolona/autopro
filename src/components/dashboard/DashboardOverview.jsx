@@ -25,7 +25,7 @@ function mentionSnippet(text = '', name = '') {
  * Dashboard: estadísticas, mis asignaciones, equipo y últimas menciones.
  */
 export default function DashboardOverview() {
-  const { currentUser, allUsers, notifications, markNotificationAsRead } = useAuth();
+  const { currentUser, allUsers, activeUsers, notifications, markNotificationAsRead } = useAuth();
   const { columns, cards, comments, setSelectedCard, setHighlightedCommentId } = useBoard();
   const { setActiveView } = useView();
 
@@ -116,7 +116,7 @@ export default function DashboardOverview() {
             <h2 className="dashboard-section__title">Equipo en Línea</h2>
           </div>
           <div className="team-status-list">
-            {allUsers.slice(0, 5).map((user) => (
+            {activeUsers.slice(0, 5).map((user) => (
               <div key={user.id} className="team-status-item">
                 <div className="team-status-item__info">
                   <span className="team-status-item__name">{user.fullName}</span>

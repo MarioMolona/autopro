@@ -11,6 +11,7 @@ import CardSubtasks from './CardSubtasks';
 import CardActivity from './CardActivity';
 import './CardDetailModal.css';
 import { supabase } from '../../utils/supabase';
+import { validateFile, ACCEPT_ATTR } from '../../utils/fileRules';
 
 const PRIORITY_CONFIG = {
   urgent: { label: 'Urgente', color: 'var(--color-priority-urgent)' },
@@ -89,7 +90,7 @@ export default function CardDetailModal({ card, onClose }) {
   } = useBoard();
   
   const [isUploading, setIsUploading] = useState(false);
-  const { currentUser, allUsers, activeRole, insertNotification } = useAuth();
+  const { currentUser, allUsers, activeUsers, activeRole, insertNotification } = useAuth();
   
   const canEdit = activeRole === 'admin';
   const isViewer = activeRole === 'viewer';
@@ -128,7 +129,15 @@ export default function CardDetailModal({ card, onClose }) {
 
   const handleFileUpload = (files) => {
     if (!files?.length) return;
-    const newAttachments = Array.from(files).map(f => ({ 
+    const rejected = [];
+    const valid = Array.from(files).filter((f) => {
+      const reason = validateFile(f);
+      if (reason) rejected.push(reason);
+      return !reason;
+    });
+    if (rejected.length) alert('No se adjuntó:\n' + rejected.join('\n'));
+    if (!valid.length) return;
+    const newAttachments = valid.map(f => ({ 
       name: f.name, 
       size: f.size, 
       type: f.type, 
@@ -536,6 +545,7 @@ export default function CardDetailModal({ card, onClose }) {
                       </button>
                       <input 
                         type="file" 
+                        accept={ACCEPT_ATTR}
                         multiple 
                         ref={fileInputRef} 
                         style={{ display: 'none' }} 
@@ -549,7 +559,7 @@ export default function CardDetailModal({ card, onClose }) {
                   
                   {showMentions && (
                     <MentionsList 
-                      users={allUsers} 
+                      users={activeUsers} 
                       filter={mentionFilter} 
                       onSelect={handleSelectMention} 
                       position={mentionPosition}
@@ -677,7 +687,7 @@ export default function CardDetailModal({ card, onClose }) {
                   onChange={(e) => toggleAssignee(null, e.target.value)}
                 >
                   <option value="" disabled>+ Añadir...</option>
-                  {allUsers
+                  {activeUsers
                     .filter(u => !rawAssignees.includes(u.id))
                     .map(u => (
                       <option key={u.id} value={u.id}>{u.fullName}</option>

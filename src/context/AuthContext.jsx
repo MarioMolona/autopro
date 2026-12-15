@@ -20,6 +20,7 @@ export function AuthProvider({ children }) {
   const [allUsers, setAllUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [isRecovery, setIsRecovery] = useState(false);
+  const [authNotice, setAuthNotice] = useState('');
 
   const fetchUsers = useCallback(async () => {
     const { data } = await supabase.from('users').select('*');
@@ -38,8 +39,16 @@ export function AuthProvider({ children }) {
     if (error) {
       console.error('Error fetching user profile:', error);
     }
+    if (!error && data && data.isActive === false) {
+      await supabase.auth.signOut();
+      setCurrentUser(null);
+      setIsAuthenticated(false);
+      setAuthNotice('Tu cuenta está suspendida. Contacta al administrador.');
+      return;
+    }
     if (!error && data) {
-      console.log('User profile found:', data);
+      setAuthNotice('');
+      supabase.from('users').update({ lastSeenAt: new Date().toISOString() }).eq('id', data.id).then(() => {});
       setCurrentUser(data);
       setActiveRole(data.role);
       setIsAuthenticated(true);
@@ -185,6 +194,18 @@ export function AuthProvider({ children }) {
     if (error) console.error('Error al crear notificación:', error.message);
   }, []);
 
+  const setUserActive = useCallback(async (userId, isActive) => {
+    if (currentUser?.role !== 'admin') return 'Solo un administrador puede suspender cuentas.';
+    if (userId === currentUser.id) return 'No puedes suspender tu propia cuenta.';
+    const { error } = await supabase.from('users').update({ isActive }).eq('id', userId);
+    if (error) return error.message;
+    await fetchUsers();
+    return null;
+  }, [currentUser, fetchUsers]);
+
+  // Usuarios activos (los suspendidos no aparecen para asignar ni mencionar)
+  const activeUsers = useMemo(() => allUsers.filter((u) => u.isActive !== false), [allUsers]);
+
   const updateUserProfile = useCallback(async (updates) => {
     if (!currentUser) return;
     const { error } = await supabase.from('users').update(updates).eq('id', currentUser.id);
@@ -203,6 +224,9 @@ export function AuthProvider({ children }) {
       login,
       logout,
       isRecovery,
+      authNotice,
+      setUserActive,
+      activeUsers,
       inviteUser,
       resetPassword,
       updatePassword,
@@ -232,6 +256,9 @@ export function AuthProvider({ children }) {
       updateUserProfile,
       insertNotification,
       inviteUser,
+      setUserActive,
+      activeUsers,
+      authNotice,
       allUsers,
     ]
   );

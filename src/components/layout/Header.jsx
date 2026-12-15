@@ -14,7 +14,7 @@ import './Header.css';
  * Includes user profile (logout) and notification popup.
  */
 export default function Header() {
-  const { currentUser, allUsers, logout, notifications, markNotificationAsRead, markAllNotificationsAsRead, activeRole } = useAuth();
+  const { currentUser, allUsers, activeUsers, logout, notifications, markNotificationAsRead, markAllNotificationsAsRead, activeRole } = useAuth();
   const { setSelectedCard, cards, setHighlightedCommentId } = useBoard();
   const { setActiveView } = useView();
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
@@ -27,7 +27,7 @@ export default function Header() {
   const userMenuRef = useRef(null);
   const notificationRef = useRef(null);
 
-  const team = allUsers.slice(0, 4);
+  const team = activeUsers.slice(0, 4);
   const sortedNotifications = notifications.slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
   const unreadCount = sortedNotifications.filter(n => !n.isRead).length;
 

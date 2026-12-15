@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Mail, ShieldCheck } from 'lucide-react';
+import { Mail, ShieldCheck, Ban, RotateCcw } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import Avatar from '../ui/Avatar';
 import './UsersPanel.css';
@@ -10,7 +10,7 @@ import './UsersPanel.css';
  * Para ayudar a un usuario se le envía un correo de restablecimiento.
  */
 export default function UsersPanel() {
-  const { allUsers, activeRole, resetPassword } = useAuth();
+  const { allUsers, activeRole, resetPassword, setUserActive, currentUser } = useAuth();
   const [status, setStatus] = useState({});
 
   if (activeRole !== 'admin') return null;
@@ -24,6 +24,18 @@ export default function UsersPanel() {
     }));
   };
 
+  const handleActive = async (user) => {
+    const next = user.isActive === false; // si está suspendido, se reactiva
+    if (!next && !window.confirm(`¿Suspender a ${user.fullName}? No podrá entrar hasta que lo reactives.`)) return;
+    setStatus((s) => ({ ...s, [user.id]: { loading: true } }));
+    const err = await setUserActive(user.id, next);
+    setStatus((s) => ({ ...s, [user.id]: err ? { error: err } : {} }));
+  };
+
+  const lastSeen = (d) => d
+    ? new Date(d).toLocaleString('es-ES', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    : 'Nunca';
+
   return (
     <div className="users-panel">
       <header className="users-panel__header">
@@ -31,6 +43,7 @@ export default function UsersPanel() {
         <p className="users-panel__subtitle">
           Por seguridad las contraseñas no se pueden ver (se guardan cifradas).
           Si alguien tiene un problema, envíale un correo para restablecerla.
+          Una cuenta suspendida no puede entrar ni ver nada, y conserva su historial.
         </p>
       </header>
 
@@ -41,7 +54,8 @@ export default function UsersPanel() {
               <th>Nombre</th>
               <th>Correo</th>
               <th>Rol</th>
-              <th>Contraseña</th>
+              <th>Estado</th>
+              <th>Última sesión</th>
               <th />
             </tr>
           </thead>
@@ -63,7 +77,12 @@ export default function UsersPanel() {
                       {user.role === 'admin' ? 'Administrador' : user.role === 'viewer' ? 'Lector' : 'Colaborador'}
                     </span>
                   </td>
-                  <td className="users-panel__password">••••••••</td>
+                  <td>
+                    <span className={`users-panel__state users-panel__state--${user.isActive === false ? 'off' : 'on'}`}>
+                      {user.isActive === false ? 'Suspendido' : 'Activo'}
+                    </span>
+                  </td>
+                  <td className="users-panel__seen">{lastSeen(user.lastSeenAt)}</td>
                   <td>
                     <button
                       className="users-panel__btn"
@@ -73,6 +92,11 @@ export default function UsersPanel() {
                       <Mail size={14} />
                       {st.loading ? 'Enviando…' : 'Enviar restablecimiento'}
                     </button>
+                    {user.id !== currentUser?.id && (
+                      <button className="users-panel__btn" style={{ marginLeft: 6 }} disabled={st.loading} onClick={() => handleActive(user)}>
+                        {user.isActive === false ? <><RotateCcw size={14} /> Reactivar</> : <><Ban size={14} /> Suspender</>}
+                      </button>
+                    )}
                     {st.ok && <span className="users-panel__ok">Correo enviado</span>}
                     {st.error && <span className="users-panel__err">{st.error}</span>}
                   </td>

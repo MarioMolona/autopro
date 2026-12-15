@@ -15,3 +15,8 @@
 .users-panel__btn:disabled { opacity: .6; cursor: default; }
 .users-panel__ok { margin-left: 10px; font-size: 12px; color: var(--color-success); }
 .users-panel__err { margin-left: 10px; font-size: 12px; color: var(--color-danger); }
+
+.users-panel__state { font-size: 12px; padding: 2px 10px; border-radius: 999px; }
+.users-panel__state--on { background: #e8f7ee; color: #1a7f45; }
+.users-panel__state--off { background: #fdecea; color: #c0392b; }
+.users-panel__seen { font-size: 13px; color: var(--color-text-secondary); white-space: nowrap; }
