@@ -30,8 +30,8 @@ export default function WhatsNewModal() {
             <p style={{ margin: '0 0 8px', fontSize: 12, color: 'var(--color-text-secondary)' }}>
               Versión {c.version} · {c.date}
             </p>
-            <ul style={{ margin: 0, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
-              {c.items.map((item) => <li key={item}>{item}</li>)}
+            <ul style={{ margin: 0, paddingLeft: 22, listStyle: 'disc', display: 'flex', flexDirection: 'column', gap: 6, fontSize: 14 }}>
+              {c.items.map((item) => <li key={item} style={{ display: 'list-item', listStyle: 'disc' }}>{item}</li>)}
             </ul>
           </section>
         ))}

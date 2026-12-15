@@ -7,7 +7,7 @@ import './CardExtras.css';
 /** Lista de tareas dentro de la tarjeta, con barra de progreso. */
 export default function CardSubtasks({ cardId }) {
   const { subtasks, addSubtask, toggleSubtask, deleteSubtask } = useBoard();
-  const { activeRole } = useAuth();
+  const { activeRole, allUsers } = useAuth();
   const [text, setText] = useState('');
   const canEdit = activeRole === 'admin' || activeRole === 'user';
 
@@ -45,6 +45,11 @@ export default function CardSubtasks({ cardId }) {
                 onChange={() => toggleSubtask(t.id)}
               />
               <span>{t.title}</span>
+              {t.createdBy && (
+                <small className="subtasks__author">
+                  · añadida por {allUsers.find((u) => u.id === t.createdBy)?.fullName || 'alguien'}
+                </small>
+              )}
             </label>
             {canEdit && (
               <button type="button" className="subtasks__delete" title="Quitar subtarea" onClick={() => deleteSubtask(t.id)}>

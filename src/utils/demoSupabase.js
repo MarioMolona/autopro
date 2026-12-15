@@ -18,6 +18,8 @@ const db = {
   notifications: clone(MOCK_NOTIFICATIONS),
   attachments: [],
   card_subtasks: [],
+  problem_reports: [],
+  fix_requests: [],
   activity_log: [],
   pushSubscriptions: [],
   cards: MOCK_CARDS.map(({ assignees, labels, ...c }) => clone(c)),
@@ -86,7 +88,10 @@ class Query {
           const i = rows.findIndex((r) => r[this.opts.onConflict] === row[this.opts.onConflict]);
           if (i >= 0) { rows[i] = { ...rows[i], ...row }; return rows[i]; }
         }
-        if (['users', 'columns', 'labels', 'comments', 'cards', 'notifications', 'attachments', 'card_subtasks'].includes(this.table) && !row.id) row.id = uid();
+        if (['users', 'columns', 'labels', 'comments', 'cards', 'notifications', 'attachments', 'card_subtasks', 'problem_reports', 'fix_requests'].includes(this.table) && !row.id) row.id = uid();
+        if (this.table === 'card_subtasks') row.createdBy = demoUser.id;
+        if (this.table === 'problem_reports') { row.authorId = demoUser.id; row.status = 'new'; row.createdAt = new Date().toISOString(); }
+        if (this.table === 'fix_requests') { row.createdBy = demoUser.id; row.status = 'pending'; row.createdAt = new Date().toISOString(); }
         rows.push(row);
         if (this.table === 'cards') logActivity(row.id, 'card_created', null, { title: row.title });
         if (this.table === 'card_assignees') {

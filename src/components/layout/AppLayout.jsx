@@ -4,6 +4,7 @@ import Header from './Header';
 import SubNav from './SubNav';
 import KanbanBoard from '../board/KanbanBoard';
 import CalendarView from '../calendar/CalendarView';
+import ReportsPanel from '../admin/ReportsPanel';
 import UsersPanel from '../admin/UsersPanel';
 import { useAuth } from '../../context/AuthContext';
 import WhatsNewModal from './WhatsNewModal';
@@ -29,6 +30,8 @@ export default function AppLayout() {
             <DashboardOverview />
           ) : activeView === 'calendar' ? (
             <CalendarView />
+          ) : activeView === 'reports' && activeRole === 'admin' ? (
+            <ReportsPanel />
           ) : activeView === 'users' && activeRole === 'admin' ? (
             <UsersPanel />
           ) : (

@@ -17,3 +17,6 @@
 .activity__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; }
 .activity__item { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; padding: 6px 8px; border-left: 2px solid var(--color-border); }
 .activity__time { color: var(--color-text-tertiary, #9aa0aa); font-size: 11px; white-space: nowrap; }
+
+.subtasks__author { color: var(--color-text-tertiary, #9aa0aa); font-size: 11px; white-space: nowrap; }
+.subtasks__item--done .subtasks__author { text-decoration: none; }

@@ -4,11 +4,12 @@ import {
   FolderKanban,
   Users,
   CalendarDays,
-  HelpCircle,
+  Bug,
   ChevronLeft,
 } from 'lucide-react';
 import { useView } from '../../context/ViewContext';
 import { useAuth } from '../../context/AuthContext';
+import ReportProblemModal from './ReportProblemModal';
 import './Sidebar.css';
 
 const NAV_ITEMS = [
@@ -27,6 +28,7 @@ export default function Sidebar() {
   const { activeRole } = useAuth();
   const navItems = activeRole === 'admin' ? [...NAV_ITEMS, ...ADMIN_ITEMS] : NAV_ITEMS;
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isReportOpen, setIsReportOpen] = useState(false);
 
   return (
     <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''}`}>
@@ -79,12 +81,17 @@ export default function Sidebar() {
       </nav>
 
       <div className="sidebar__footer">
-        <button className="sidebar__nav-item sidebar__help-btn" title="Help">
-          <HelpCircle size={20} className="sidebar__nav-icon" />
+        <button
+          className={`sidebar__nav-item sidebar__help-btn ${activeView === 'reports' ? 'sidebar__nav-item--active' : ''}`}
+          title="Reportar un problema"
+          onClick={() => (activeRole === 'admin' ? setActiveView('reports') : setIsReportOpen(true))}
+        >
+          <Bug size={20} className="sidebar__nav-icon" />
           {!isCollapsed && (
-            <span className="sidebar__nav-label">Help</span>
+            <span className="sidebar__nav-label">Reportar un problema</span>
           )}
         </button>
+        <ReportProblemModal isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} />
       </div>
     </aside>
   );

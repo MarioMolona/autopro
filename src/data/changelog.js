@@ -4,9 +4,21 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.2.0',
+    date: '16 de diciembre de 2026',
+    title: 'Reportes y mejoras de estabilidad',
+    major: true,
+    items: [
+      'Nuevo botón "Reportar un problema" (abajo a la izquierda): cuéntanos qué falla y llega directo al administrador.',
+      'Las subtareas ahora muestran quién las añadió.',
+      'Al recargar la página ya no se ve la pantalla de inicio de sesión por unos segundos.',
+      'Más estabilidad: corregimos casos en los que la pantalla se quedaba cargando.',
+    ],
+  },
   {
     version: '1.1.0',
     date: '15 de diciembre de 2026',
