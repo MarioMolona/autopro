@@ -43,11 +43,12 @@ try {
     ['Dashboard', '.metrics', 'el Dashboard muestra métricas'],
     ['Calendario', '.calendar__grid', 'el Calendario carga'],
     ['Usuarios', '.users-panel__table', 'el panel de Usuarios carga'],
-    ['Reportar un problema', '.reports', 'el panel de Reportes carga (admin)'],
   ]) {
     await page.click(`.sidebar__nav-item:has-text("${menu}")`);
     await page.waitForSelector(selector, { timeout: 8000 }).then(() => check(label, true)).catch(() => check(label, false));
   }
+  await page.click('.sidebar__help-btn');
+  check('el panel desplegable de Reportes abre (admin)', (await page.locator('.rp__tabs button').count()) === 3);
   check('sin errores de JavaScript', errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 3));
   await browser.close();

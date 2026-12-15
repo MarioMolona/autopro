@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useState, useEffect } from 'react';
-import { checkPushSubscription, subscribeToPush, testPushNotification } from '../../utils/push';
+import { checkPushSubscription, subscribeToPush, testPushNotification, pushUnavailableReason } from '../../utils/push';
 import './SettingsModal.css';
 
 /**
@@ -35,7 +35,9 @@ export default function SettingsModal({ isOpen, onClose }) {
     setLoadingPush(true);
     try {
       const res = await testPushNotification(currentUser.id);
-      if (!res?.sent) alert('No se pudo entregar la notificación a este dispositivo. Desactiva y vuelve a activar las notificaciones.');
+      const names = { 'fcm.googleapis.com': 'Computadora/Android (Chrome, Edge, Opera)', 'web.push.apple.com': 'iPhone/iPad', 'updates.push.services.mozilla.com': 'Firefox' };
+      const lines = (res?.results || []).map((r) => `• ${names[r.service] || r.service}: ${r.ok ? 'enviada ✓' : 'falló (' + (r.status || 'sin respuesta') + ')'}`);
+      alert(`Notificación enviada a ${res?.sent || 0} de ${res?.devices || 0} dispositivo(s).\n${lines.join('\n')}\n\nSi un dispositivo dice "enviada" y no la ves, revisa los avisos del sistema (Windows: Asistente de concentración / No molestar) y los permisos del sitio en el navegador.`);
     } catch (err) {
       alert('Error al enviar notificación de prueba: ' + err.message);
     } finally {
@@ -101,6 +103,9 @@ export default function SettingsModal({ isOpen, onClose }) {
             <p className="settings-modal__section-desc" style={{marginBottom: '1rem'}}>
               Recibe notificaciones en este dispositivo, incluso con la app cerrada.
             </p>
+            {pushUnavailableReason() && (
+              <p style={{ fontSize: 13, color: 'var(--color-text-secondary)', margin: '0 0 12px' }}>{pushUnavailableReason()}</p>
+            )}
             <div className="settings-modal__field settings-modal__field--row">
               <label>Notificaciones Push nativas</label>
               {isSubscribed ? (

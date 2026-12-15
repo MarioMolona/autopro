@@ -16,6 +16,20 @@ function urlBase64ToUint8Array(base64String) {
   return outputArray;
 }
 
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+/** Texto que explica por qué no se pueden activar las notificaciones aquí (o null si sí se puede). */
+export function pushUnavailableReason() {
+  if (isIOS() && !isStandalone()) {
+    return 'En iPhone las notificaciones solo funcionan con la app instalada: toca Compartir → "Añadir a pantalla de inicio" y ábrela desde ese icono.';
+  }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    return 'Este navegador no admite notificaciones push. Prueba con Chrome, Edge, Firefox o la app instalada.';
+  }
+  return null;
+}
+
 export async function checkPushSubscription() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
     return false;
@@ -26,9 +40,8 @@ export async function checkPushSubscription() {
 }
 
 export async function subscribeToPush(userId) {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
-    throw new Error('Push notifications no son soportadas en este navegador.');
-  }
+  const reason = pushUnavailableReason();
+  if (reason) throw new Error(reason);
 
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') {

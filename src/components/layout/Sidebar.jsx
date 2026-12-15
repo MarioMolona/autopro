@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import {
   LayoutDashboard,
   FolderKanban,
@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { useView } from '../../context/ViewContext';
 import { useAuth } from '../../context/AuthContext';
-import ReportProblemModal from './ReportProblemModal';
+import ReportsPopover from './ReportsPopover';
 import './Sidebar.css';
 
 const NAV_ITEMS = [
@@ -29,6 +29,7 @@ export default function Sidebar() {
   const navItems = activeRole === 'admin' ? [...NAV_ITEMS, ...ADMIN_ITEMS] : NAV_ITEMS;
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isReportOpen, setIsReportOpen] = useState(false);
+  const reportBtnRef = useRef(null);
 
   return (
     <aside className={`sidebar ${isCollapsed ? 'sidebar--collapsed' : ''}`}>
@@ -82,16 +83,17 @@ export default function Sidebar() {
 
       <div className="sidebar__footer">
         <button
-          className={`sidebar__nav-item sidebar__help-btn ${activeView === 'reports' ? 'sidebar__nav-item--active' : ''}`}
+          ref={reportBtnRef}
+          className={`sidebar__nav-item sidebar__help-btn ${isReportOpen ? 'sidebar__nav-item--active' : ''}`}
           title="Reportar un problema"
-          onClick={() => (activeRole === 'admin' ? setActiveView('reports') : setIsReportOpen(true))}
+          onClick={() => setIsReportOpen((o) => !o)}
         >
           <Bug size={20} className="sidebar__nav-icon" />
           {!isCollapsed && (
             <span className="sidebar__nav-label">Reportar un problema</span>
           )}
         </button>
-        <ReportProblemModal isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} />
+        <ReportsPopover isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} anchorRef={reportBtnRef} />
       </div>
     </aside>
   );

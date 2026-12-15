@@ -3,7 +3,10 @@ self.addEventListener('push', function(event) {
     const data = event.data.json();
     const options = {
       body: data.body,
-      icon: data.icon || '/icon.svg',
+      icon: data.icon || '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: data.tag || 'autopro',
+      renotify: true,
       data: {
         url: data.url || '/'
       }

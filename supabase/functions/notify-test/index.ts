@@ -28,16 +28,20 @@ Deno.serve(async (req) => {
   const { data: subs } = await admin.from("push_subscriptions")
     .select("id,endpoint,p256dh,auth").eq("userId", profile.id).eq("active", true);
 
-  const payload = JSON.stringify({ title: "AutoPro", body: "¡Las notificaciones funcionan! 🎉", url: "/" });
+  const payload = JSON.stringify({ title: "AutoPro", body: "¡Las notificaciones funcionan! 🎉", url: "/", icon: "/icon-192.png" });
   let sent = 0;
+  const results: { service: string; ok: boolean; status?: number }[] = [];
   for (const s of subs ?? []) {
+    const service = new URL(s.endpoint).host; // fcm.googleapis.com, web.push.apple.com, etc.
     try {
-      await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 300 });
+      const res = await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 300 });
       sent++;
+      results.push({ service, ok: true, status: res.statusCode });
     } catch (err) {
       const code = (err as { statusCode?: number }).statusCode;
+      results.push({ service, ok: false, status: code });
       if (code === 404 || code === 410) await admin.from("push_subscriptions").update({ active: false }).eq("id", s.id);
     }
   }
-  return json({ sent, devices: subs?.length ?? 0 });
+  return json({ sent, devices: subs?.length ?? 0, results });
 });
