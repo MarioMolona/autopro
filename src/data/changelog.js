@@ -1,0 +1,39 @@
+/**
+ * Novedades de cada versión. Para publicar una nueva:
+ *   1) agrega una entrada AL PRINCIPIO de CHANGELOG,
+ *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
+ *   3) sube APP_VERSION al mismo número.
+ */
+export const APP_VERSION = '1.1.0';
+
+export const CHANGELOG = [
+  {
+    version: '1.1.0',
+    date: '15 de diciembre de 2026',
+    title: 'Más herramientas para el equipo de contenido',
+    major: true,
+    items: [
+      'Calendario editorial: ve las tarjetas por fecha límite y arrástralas a otro día para reprogramarlas.',
+      'Subtareas dentro de cada tarjeta, con barra de progreso.',
+      'Plantillas para crear tarjetas: Video de YouTube, Reel / Short y Artículo de blog.',
+      'Historial de cada tarjeta: quién la creó, movió o cambió, y cuándo.',
+      'Filtros por responsable, prioridad, etiqueta y fecha de vencimiento.',
+      'Avisos cuando te asignan una tarjeta, y avisos cuando una tarjeta entra a una columna que lo tenga activado.',
+      'Métricas en el Dashboard: atrasadas, carga por persona, tiempo por columna y terminadas por mes.',
+      'Archivos adjuntos: ahora PDF, Word, MP4, JPG, PNG y MP3 (hasta 25 MB).',
+      'Administradores: invitar con un enlace de un solo uso, suspender cuentas y ver la última sesión.',
+      'Seguridad reforzada. Las contraseñas nuevas deben tener al menos 10 caracteres.',
+    ],
+  },
+];
+
+const parts = (v) => String(v).split('.').map((n) => parseInt(n, 10) || 0);
+
+/** true si a es una versión más nueva que b. */
+export function isNewer(a, b) {
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < 3; i++) {
+    if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+  }
+  return false;
+}

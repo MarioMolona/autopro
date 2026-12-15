@@ -6,6 +6,7 @@ import KanbanBoard from '../board/KanbanBoard';
 import CalendarView from '../calendar/CalendarView';
 import UsersPanel from '../admin/UsersPanel';
 import { useAuth } from '../../context/AuthContext';
+import WhatsNewModal from './WhatsNewModal';
 import DashboardOverview from '../dashboard/DashboardOverview';
 import './AppLayout.css';
 
@@ -18,6 +19,7 @@ export default function AppLayout() {
 
   return (
     <div className="app-layout">
+      <WhatsNewModal />
       <Sidebar />
       <div className="app-layout__main">
         <Header />

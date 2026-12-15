@@ -157,9 +157,18 @@ export function AuthProvider({ children }) {
 
   /** Admin: genera un enlace de registro de un solo uso. */
   const createInvitation = useCallback(async (role, hours) => {
-    const { data, error } = await supabase.rpc('create_invitation', { p_role: role, p_hours: hours });
-    if (error) return { error: error.message };
-    return { link: `${window.location.origin}/?invite=${data}` };
+    try {
+      const timeout = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 15000));
+      const { data, error } = await Promise.race([supabase.rpc('create_invitation', { p_role: role, p_hours: hours }), timeout]);
+      if (error) return { error: error.message };
+      return { link: `${window.location.origin}/?invite=${data}` };
+    } catch (err) {
+      return {
+        error: err.message === 'timeout'
+          ? 'La solicitud tardó demasiado. Recarga la página con Ctrl + Shift + R, vuelve a iniciar sesión e inténtalo de nuevo.'
+          : 'No se pudo generar el enlace: ' + err.message,
+      };
+    }
   }, []);
 
   /** Invitado: crea su cuenta y canjea el código del enlace. */
