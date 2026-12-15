@@ -4,6 +4,7 @@ import { ViewProvider } from './context/ViewContext';
 import BoardPage from './pages/BoardPage';
 import LoginPage from './pages/LoginPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
+import InvitePage from './pages/InvitePage';
 import './styles/global.css';
 
 /**
@@ -18,7 +19,8 @@ function AppRoutes() {
   }
 
   if (!isAuthenticated) {
-    return <LoginPage />;
+    const inviteToken = new URLSearchParams(window.location.search).get('invite');
+    return inviteToken ? <InvitePage token={inviteToken} /> : <LoginPage />;
   }
 
   return (

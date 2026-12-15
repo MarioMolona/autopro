@@ -11,7 +11,7 @@ import CardSubtasks from './CardSubtasks';
 import CardActivity from './CardActivity';
 import './CardDetailModal.css';
 import { supabase } from '../../utils/supabase';
-import { validateFile, ACCEPT_ATTR } from '../../utils/fileRules';
+import { validateFile, ACCEPT_ATTR, safeUrl } from '../../utils/fileRules';
 
 const PRIORITY_CONFIG = {
   urgent: { label: 'Urgente', color: 'var(--color-priority-urgent)' },
@@ -361,18 +361,18 @@ export default function CardDetailModal({ card, onClose }) {
           isImg(att.name) ? (
             <div key={att.id} style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
               <img 
-                src={att.url || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=200"} 
+                src={safeUrl(att.url) || "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&q=80&w=200"} 
                 alt={att.name} 
                 className="card-detail__attachment-thumbnail" 
-                onClick={() => setSelectedImage(att.url)}
+                onClick={() => setSelectedImage(safeUrl(att.url))}
                 style={{ cursor: 'pointer' }}
               />
-              <a href={att.url} download={att.name} style={{ fontSize: '10px', color: 'var(--color-text-tertiary)', textDecoration: 'none' }}>Descargar</a>
+              <a href={safeUrl(att.url)} download={att.name} style={{ fontSize: '10px', color: 'var(--color-text-tertiary)', textDecoration: 'none' }}>Descargar</a>
             </div>
           ) : (
             <a 
               key={att.id} 
-              href={att.url || "#"} 
+              href={safeUrl(att.url) || "#"} 
               download={att.name}
               target="_blank" 
               rel="noopener noreferrer" 
@@ -755,7 +755,7 @@ export default function CardDetailModal({ card, onClose }) {
                 currentCard.attachments.map((att) => (
                   <a 
                     key={att.id} 
-                    href={att.url} 
+                    href={safeUrl(att.url)} 
                     download={att.name}
                     target="_blank" 
                     rel="noopener noreferrer"

@@ -1,3 +1,4 @@
+import { safeUrl } from '../../utils/fileRules';
 import './Avatar.css';
 
 /**
@@ -22,7 +23,7 @@ export default function Avatar({
     >
       {user.avatarUrl ? (
         <img
-          src={user.avatarUrl}
+          src={safeUrl(user.avatarUrl)}
           alt={user.fullName}
           className="avatar__image"
         />

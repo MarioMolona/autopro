@@ -155,6 +155,26 @@ export function AuthProvider({ children }) {
     return null;
   }, [currentUser, allUsers, fetchUsers]);
 
+  /** Admin: genera un enlace de registro de un solo uso. */
+  const createInvitation = useCallback(async (role, hours) => {
+    const { data, error } = await supabase.rpc('create_invitation', { p_role: role, p_hours: hours });
+    if (error) return { error: error.message };
+    return { link: `${window.location.origin}/?invite=${data}` };
+  }, []);
+
+  /** Invitado: crea su cuenta y canjea el código del enlace. */
+  const registerWithInvitation = useCallback(async ({ token, fullName, email, password }) => {
+    const { data, error } = await supabase.auth.signUp({ email: email.trim().toLowerCase(), password });
+    if (error) return error.message;
+    if (!data.session) return 'Tu cuenta se creó, pero hay que confirmarla por correo. Pide al administrador que la confirme.';
+    const { error: rpcError } = await supabase.rpc('accept_invitation', { p_token: token, p_full_name: fullName });
+    if (rpcError) {
+      await supabase.auth.signOut();
+      return rpcError.message;
+    }
+    return null;
+  }, []);
+
   const logout = useCallback(async () => {
     await supabase.auth.signOut();
     setCurrentUser(null);
@@ -224,6 +244,8 @@ export function AuthProvider({ children }) {
       login,
       logout,
       isRecovery,
+      createInvitation,
+      registerWithInvitation,
       authNotice,
       setUserActive,
       activeUsers,
@@ -256,6 +278,8 @@ export function AuthProvider({ children }) {
       updateUserProfile,
       insertNotification,
       inviteUser,
+      createInvitation,
+      registerWithInvitation,
       setUserActive,
       activeUsers,
       authNotice,

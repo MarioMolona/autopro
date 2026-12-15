@@ -34,9 +34,10 @@ export default function SettingsModal({ isOpen, onClose }) {
   const handleTestPush = async () => {
     setLoadingPush(true);
     try {
-      await testPushNotification(currentUser.id);
+      const res = await testPushNotification(currentUser.id);
+      if (!res?.sent) alert('No se pudo entregar la notificación a este dispositivo. Desactiva y vuelve a activar las notificaciones.');
     } catch (err) {
-      alert('Error al enviar notificación de prueba.');
+      alert('Error al enviar notificación de prueba: ' + err.message);
     } finally {
       setLoadingPush(false);
     }

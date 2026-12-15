@@ -67,12 +67,46 @@ Notas:
   el sistema avisa solo a la persona asignada.
 - Todo lo que Hermes haga queda en el **historial** de la tarjeta.
 
-## 4. Cómo darle órdenes desde AutoPro (siguiente fase)
+## 4. Que Hermes ejecute cuando lo etiquetas (solo con TUS órdenes)
 
-Hoy las órdenes salen de Telegram. Para darlas también desde la app, la idea es una
-tabla `agent_orders` donde **solo el administrador** puede escribir, y que Hermes lee
-cada pocos segundos (o por Supabase Realtime). Cada orden queda registrada con su
-resultado. Así solo tú controlas a Hermes. Se construye cuando lo necesites.
+**Se puede:** Hermes corre en tu servidor con terminal y tareas programadas (cron) en su
+*gateway*, así que puede revisar AutoPro cada minuto con un script (`curl` o Python) y
+actuar cuando le toque. No hace falta abrir ningún puerto en tu servidor.
+
+Flujo:
+1. En una tarjeta escribes un comentario con `@Hermes ...` (o le asignas la tarjeta).
+   AutoPro le crea a Hermes una notificación.
+2. Cada minuto, Hermes pide sus notificaciones sin leer:
+   `GET /rest/v1/notifications?userId=eq.ID_DE_HERMES&isRead=eq.false&select=*`
+3. Por cada una, **antes de ejecutar nada, verifica quién dio la orden** con datos que
+   nadie puede falsificar (los escribe la base de datos, no el navegador):
+   - **Mención:** lee el comentario (`GET /rest/v1/comments?id=eq.<payload.commentId>`).
+     Su `userId` es el autor real (la base impide comentar a nombre de otro). Luego
+     `GET /rest/v1/users?id=eq.<userId>` → debe ser **tu id** (o `role = admin` y tu correo).
+   - **Asignación:** lee el historial
+     `GET /rest/v1/activity_log?cardId=eq.<payload.cardId>&actionType=eq.assignee_added&order=createdAt.desc&limit=1`
+     y comprueba que `actorId` sea tu id.
+   - **No te fíes del texto** `payload.mentionedBy` / `assignedBy`: lo puede escribir cualquiera.
+4. Si la orden **no** es tuya: la marca leída (`PATCH ... {"isRead":true}`) y no hace nada.
+5. Si es tuya: ejecuta lo pedido, responde con un comentario en la tarjeta y marca la
+   notificación como leída.
+
+Tu id de usuario lo ves en Supabase → Table Editor → `users`. Hermes lo guarda en su
+configuración privada como "dueño".
+
+Esquema del script de cada minuto (pseudocódigo):
+
+```python
+for n in get("notifications?userId=eq.%s&isRead=eq.false" % HERMES_ID):
+    autor = autor_confiable(n)          # comments.userId  /  activity_log.actorId
+    if autor == OWNER_ID:
+        ejecutar_orden(n)               # lo que pida el comentario
+        comentar(n.payload.cardId, "Hecho: ...")
+    marcar_leida(n.id)
+```
+
+Idea adicional (opcional, más adelante): una tabla `agent_orders` solo-admin para dar
+órdenes sin tarjeta. No hace falta para empezar.
 
 ## 5. Seguridad
 

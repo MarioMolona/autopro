@@ -14,7 +14,7 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 6) return setError('La contraseña debe tener al menos 6 caracteres.');
+    if (password.length < 10) return setError('La contraseña debe tener al menos 10 caracteres.');
     if (password !== confirm) return setError('Las contraseñas no coinciden.');
     setIsLoading(true);
     const err = await updatePassword(password);

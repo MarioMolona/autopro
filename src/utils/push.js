@@ -38,7 +38,7 @@ export async function subscribeToPush(userId) {
   // 1. Fetch public VAPID key from Edge Function to keep it out of frontend bundle
   const { data: vapidData, error: vapidError } = await supabase.functions.invoke('get-vapid-public-key');
   if (vapidError || !vapidData?.publicKey) {
-    throw new Error('No se pudo obtener la clave VAPID pública.');
+    throw new Error('No se pudo obtener la clave VAPID pública: ' + (vapidError?.message || 'respuesta vacía'));
   }
 
   const registration = await navigator.serviceWorker.ready;
@@ -51,7 +51,7 @@ export async function subscribeToPush(userId) {
 
   // 3. Save to database
   const subJSON = subscription.toJSON();
-  const { error: dbError } = await supabase.from('pushSubscriptions').upsert({
+  const { error: dbError } = await supabase.from('push_subscriptions').upsert({
     userId,
     endpoint: subJSON.endpoint,
     p256dh: subJSON.keys.p256dh,
@@ -70,7 +70,7 @@ export async function subscribeToPush(userId) {
 export async function testPushNotification(userId) {
   // We can just invoke the edge function for a test ping, or insert a mock row in notifications
   // For push, we invoke an edge function directly.
-  await supabase.functions.invoke('notify-test', {
-    body: { userId }
-  });
+  const { data, error } = await supabase.functions.invoke('notify-test', { body: {} });
+  if (error) throw new Error(error.message);
+  return data; // { sent, devices }
 }

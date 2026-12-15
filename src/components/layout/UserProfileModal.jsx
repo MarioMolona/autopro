@@ -56,7 +56,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
 
   const handleChangePassword = async () => {
     setPwMsg(null);
-    if (newPassword.length < 6) return setPwMsg({ error: 'La contraseña debe tener al menos 6 caracteres.' });
+    if (newPassword.length < 10) return setPwMsg({ error: 'La contraseña debe tener al menos 10 caracteres.' });
     if (newPassword !== confirmPassword) return setPwMsg({ error: 'Las contraseñas no coinciden.' });
     setPwLoading(true);
     const err = await updatePassword(newPassword);

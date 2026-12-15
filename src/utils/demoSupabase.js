@@ -31,9 +31,20 @@ let seq = 1;
 const logActivity = (cardId, actionType, oldValue, newValue) =>
   db.activity_log.push({ id: seq++, cardId, actorId: demoUser.id, actionType, oldValue, newValue, createdAt: new Date().toISOString() });
 
-// Historial de ejemplo
-logActivity('card-001', 'card_created', null, { title: 'creada' });
-logActivity('card-001', 'assignee_added', null, { userId: 'usr-002' });
+// Historial de ejemplo (sintético, para ver las métricas)
+{
+  const order = db.columns.slice().sort((a, b) => a.position - b.position).map((c) => c.id);
+  const DAY = 86400000;
+  db.cards.forEach((card, i) => {
+    let t = Date.now() - (40 + (i % 5) * 7) * DAY;
+    db.activity_log.push({ id: seq++, cardId: card.id, actorId: demoUser.id, actionType: 'card_created', oldValue: null, newValue: { title: card.title }, createdAt: new Date(t).toISOString() });
+    const target = Math.max(0, order.indexOf(card.columnId));
+    for (let k = 0; k < target; k++) {
+      t += (1 + ((i + k) % 4)) * DAY;
+      db.activity_log.push({ id: seq++, cardId: card.id, actorId: demoUser.id, actionType: 'card_moved', oldValue: order[k], newValue: order[k + 1], createdAt: new Date(t).toISOString() });
+    }
+  });
+}
 let session = { user: { id: demoUser.id, email: demoUser.email } };
 const listeners = new Set();
 const emit = (event) => listeners.forEach((cb) => cb(event, session));
@@ -121,6 +132,9 @@ class Query {
 
 export const demoSupabase = {
   from: (table) => new Query(table),
+  rpc: async (fn) => (fn === 'create_invitation'
+    ? { data: 'demo' + uid().replace(/-/g, ''), error: null }
+    : { data: null, error: { message: 'No disponible en modo demo' } }),
   auth: {
     getSession: async () => ({ data: { session }, error: null }),
     onAuthStateChange: (cb) => {

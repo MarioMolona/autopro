@@ -132,3 +132,8 @@ VITE_DEMO_MODE=true
 ```
 
 Luego `npm run dev`. Quita la variable para volver al modo normal. **No la configures en Vercel de producción.**
+
+## Seguridad
+
+Revisión completa en [`docs/REVISION_SEGURIDAD.md`](docs/REVISION_SEGURIDAD.md) (hallazgos ✅/⚠️/❌ y pendientes).
+Migraciones de seguridad: 003 (permisos por rol), 005 (suspensión y acceso solo para miembros), 006 (invitaciones por enlace), 008 (almacenamiento).

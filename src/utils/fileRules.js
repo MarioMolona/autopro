@@ -4,6 +4,8 @@
 export const FILE_RULES = [
   { label: 'Imagen', exts: ['jpg', 'jpeg', 'png', 'gif', 'webp'], maxMB: 10 },
   { label: 'Audio', exts: ['mp3', 'wav', 'm4a', 'ogg'], maxMB: 25 },
+  { label: 'Documento', exts: ['pdf', 'doc', 'docx'], maxMB: 25 },
+  { label: 'Video', exts: ['mp4'], maxMB: 25 },
 ];
 
 export const ACCEPT_ATTR = FILE_RULES.flatMap((r) => r.exts.map((e) => `.${e}`)).join(',');
@@ -23,7 +25,18 @@ export function validateFile(file) {
   return null;
 }
 
-/** Nombre seguro para guardar en el almacenamiento (sin acentos ni espacios). */
+/** Nombre seguro para guardar en el almacenamiento (sin acentos ni espacios y con prefijo aleatorio, para que no se pueda adivinar). */
 export function safeFileName(name) {
-  return `${Date.now()}-${name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\-]+/g, '_')}`;
+  return `${crypto.randomUUID()}-${name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\-]+/g, '_')}`;
+}
+
+/**
+ * Solo deja pasar direcciones seguras (https, blob y imágenes data:).
+ * Evita que alguien guarde un adjunto con "javascript:..." para ejecutar código al hacer clic.
+ */
+export function safeUrl(url) {
+  if (typeof url !== 'string') return '';
+  const u = url.trim();
+  if (/^https:\/\//i.test(u) || /^blob:/i.test(u) || /^data:image\/(png|jpe?g|gif|webp);base64,/i.test(u)) return u;
+  return '';
 }

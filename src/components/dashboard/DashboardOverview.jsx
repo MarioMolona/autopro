@@ -7,6 +7,7 @@ import {
   AlertCircle,
   TrendingUp,
 } from 'lucide-react';
+import MetricsPanel from './MetricsPanel';
 import './DashboardOverview.css';
 
 const PRIORITY_LABEL = { urgent: 'Urgente', high: 'Alta', medium: 'Media', low: 'Baja' };
@@ -128,6 +129,8 @@ export default function DashboardOverview() {
           </div>
         </section>
       </div>
+
+      <MetricsPanel onOpenCard={(id) => openCard(id)} />
 
       <section className="dashboard-section dashboard-section--mentions">
         <div className="dashboard-section__header">
