@@ -54,6 +54,8 @@ export default function KanbanCard({ card, index }) {
     transform: CSS.Transform.toString(transform),
     transition,
     opacity: isDragging ? 0.5 : 1,
+    // Mientras el menú está abierto, la tarjeta pasa por encima de las demás.
+    ...(isMenuOpen ? { position: 'relative', zIndex: 100 } : {}),
   };
 
   const priority = PRIORITY_CONFIG[card.priority];
@@ -100,8 +102,8 @@ export default function KanbanCard({ card, index }) {
             <div 
               style={{
                 position: 'absolute', top: '100%', right: '0', 
-                background: 'var(--color-bg-base)', border: '1px solid var(--color-border)',
-                borderRadius: '6px', padding: '4px', zIndex: 10, minWidth: '120px',
+                background: '#ffffff', border: '1px solid var(--color-border)',
+                borderRadius: '6px', padding: '4px', zIndex: 200, minWidth: '120px',
                 boxShadow: 'var(--shadow-md)', display: 'flex', flexDirection: 'column', gap: '2px'
               }}
             >
@@ -113,7 +115,7 @@ export default function KanbanCard({ card, index }) {
                   setIsMenuOpen(false);
                 }}
                 style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px' }}
-                onMouseOver={(e) => e.target.style.background = 'var(--color-bg-elevated)'}
+                onMouseOver={(e) => e.target.style.background = 'var(--color-neutral-100, #f1f2f4)'}
                 onMouseOut={(e) => e.target.style.background = 'none'}
               >
                 Duplicar
