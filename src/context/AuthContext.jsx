@@ -62,28 +62,37 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     let subscription;
     async function init() {
-      // 1. Get current session
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        await handleSessionUser(session.user);
-      }
-      
-      // 2. Listen for auth changes
-      const { data } = supabase.auth.onAuthStateChange(
-        async (event, newSession) => {
-          if (event === 'PASSWORD_RECOVERY') setIsRecovery(true);
-          if (newSession?.user) {
-            await handleSessionUser(newSession.user);
-          } else {
-            setCurrentUser(null);
-            setIsAuthenticated(false);
-          }
+      try {
+        // 1. Sesión guardada (mientras tanto la app muestra la pantalla de carga, no el login)
+        const { data: { session } } = await supabase.auth.getSession();
+        if (session?.user) {
+          await handleSessionUser(session.user);
         }
-      );
-      subscription = data.subscription;
 
-      await fetchUsers();
-      setLoading(false);
+        // 2. Cambios de sesión.
+        // IMPORTANTE: dentro de este aviso NO se debe esperar (await) ninguna consulta a Supabase:
+        // bloquea la librería cuando se renueva la sesión y todo queda "cargando".
+        // Por eso el trabajo se difiere con setTimeout y se ignoran los eventos que no cambian al usuario.
+        const { data } = supabase.auth.onAuthStateChange((event, newSession) => {
+          if (event === 'PASSWORD_RECOVERY') setIsRecovery(true);
+          if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
+          setTimeout(() => {
+            if (newSession?.user) {
+              handleSessionUser(newSession.user);
+            } else {
+              setCurrentUser(null);
+              setIsAuthenticated(false);
+            }
+          }, 0);
+        });
+        subscription = data.subscription;
+
+        await fetchUsers();
+      } catch (err) {
+        console.error('Error al iniciar la sesión:', err);
+      } finally {
+        setLoading(false);
+      }
     }
     init();
 
