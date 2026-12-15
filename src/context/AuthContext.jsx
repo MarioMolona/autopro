@@ -218,7 +218,11 @@ export function AuthProvider({ children }) {
     if (listError) return listError.message;
     const factor = (list?.totp || []).find((f) => f.status === 'verified');
     if (!factor) return 'No hay una verificación en dos pasos activa en esta cuenta.';
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.trim() });
+    let { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.trim() });
+    // Si la red cambió de dirección IP entre los dos pasos internos, se reintenta una vez.
+    if (error && /ip address/i.test(error.message)) {
+      ({ error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code: code.trim() }));
+    }
     if (error) return 'Código incorrecto o vencido. Intenta con el código nuevo.';
     const { data: { session } } = await supabase.auth.getSession();
     if (session?.user) await handleSessionUser(session.user);
@@ -237,7 +241,10 @@ export function AuthProvider({ children }) {
   }, []);
 
   const confirmMfaEnroll = useCallback(async (factorId, code) => {
-    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+    let { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+    if (error && /ip address/i.test(error.message)) {
+      ({ error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code.trim() }));
+    }
     if (error) return 'Código incorrecto. Revisa la hora de tu teléfono e inténtalo de nuevo.';
     await refreshMfaStatus();
     return null;
