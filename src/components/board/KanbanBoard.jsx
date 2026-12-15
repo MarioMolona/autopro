@@ -25,8 +25,41 @@ import './KanbanBoard.css';
  * Main Kanban board with DnD context, columns, and card modals.
  * Handles drag events to move cards between columns and reorder columns.
  */
+/** Botón "+ Nueva columna" al final del tablero (solo administradores). */
+function NewColumnTile({ onAdd }) {
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState('');
+
+  const submit = (e) => {
+    e.preventDefault();
+    if (name.trim()) onAdd(name);
+    setName('');
+    setEditing(false);
+  };
+
+  if (!editing) {
+    return (
+      <button type="button" onClick={() => setEditing(true)} aria-label="Nueva columna"
+        style={{ flex: '0 0 260px', alignSelf: 'flex-start', padding: '12px 14px', borderRadius: 12, border: '2px dashed var(--color-border)', background: 'transparent', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 14, textAlign: 'left' }}>
+        + Nueva columna
+      </button>
+    );
+  }
+  return (
+    <form onSubmit={submit} style={{ flex: '0 0 260px', alignSelf: 'flex-start', display: 'flex', flexDirection: 'column', gap: 8, padding: 12, borderRadius: 12, background: 'var(--color-neutral-0)', border: '1px solid var(--color-border)' }}>
+      <input autoFocus value={name} onChange={(e) => setName(e.target.value)} maxLength={60} placeholder="Nombre de la columna"
+        onKeyDown={(e) => { if (e.key === 'Escape') { setEditing(false); setName(''); } }}
+        style={{ padding: '8px 10px', border: '1px solid var(--color-border)', borderRadius: 6, font: 'inherit', fontSize: 14 }} />
+      <div style={{ display: 'flex', gap: 8 }}>
+        <button type="submit" style={{ padding: '6px 12px', borderRadius: 6, border: 'none', background: 'var(--color-primary-500)', color: '#fff', cursor: 'pointer', fontSize: 13 }}>Añadir</button>
+        <button type="button" onClick={() => { setEditing(false); setName(''); }} style={{ padding: '6px 12px', borderRadius: 6, border: 'none', background: 'transparent', cursor: 'pointer', fontSize: 13, color: 'var(--color-text-secondary)' }}>Cancelar</button>
+      </div>
+    </form>
+  );
+}
+
 export default function KanbanBoard() {
-  const { getColumnsWithCards, moveCard, moveColumn, selectedCard, setSelectedCard } = useBoard();
+  const { getColumnsWithCards, moveCard, moveColumn, selectedCard, setSelectedCard, addColumn } = useBoard();
   const { activeRole } = useAuth();
   const [activeCard, setActiveCard] = useState(null);
   const [activeColumn, setActiveColumn] = useState(null);
@@ -140,6 +173,7 @@ export default function KanbanBoard() {
               />
             ))}
           </SortableContext>
+          {activeRole === 'admin' && <NewColumnTile onAdd={addColumn} />}
         </div>
 
         <DragOverlay>

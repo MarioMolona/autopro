@@ -4,9 +4,19 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.3.1';
 
 export const CHANGELOG = [
+  {
+    version: '1.3.1',
+    date: '16 de diciembre de 2026',
+    title: 'Columnas nuevas y correcciones',
+    major: true,
+    items: [
+      'Los administradores pueden crear columnas nuevas con el botón "+ Nueva columna" al final del tablero.',
+      'Ya se pueden eliminar columnas con tarjetas (antes daba error) y también tarjetas que tienen personas asignadas. El aviso indica cuántas tarjetas se perderán.',
+    ],
+  },
   {
     version: '1.3.0',
     date: '16 de diciembre de 2026',

@@ -198,7 +198,9 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
         <div style={{ padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: '16px', textAlign: 'center' }}>
           <p style={{ color: 'var(--color-text-primary)', fontSize: '15px', lineHeight: '1.5' }}>
             ¿Seguro que deseas eliminar la columna <b>{column.name}</b>?<br /><br />
-            Se perderán permanentemente TODAS las tarjetas añadidas a ella.
+            {cards.length > 0
+              ? `Se perderán permanentemente sus ${cards.length} tarjeta(s), con sus comentarios y archivos.`
+              : 'La columna está vacía.'}
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '12px' }}>
             <button 

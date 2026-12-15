@@ -323,14 +323,18 @@ export function BoardProvider({ children }) {
 
   const deleteColumn = useCallback(async (columnId) => {
     const prevCols = [...columns];
+    const prevCards = [...cards];
+    // La base de datos borra también las tarjetas de la columna (migración 011).
     setColumns((prev) => prev.filter((col) => col.id !== columnId));
-    
+    setCards((prev) => prev.filter((card) => card.columnId !== columnId));
+
     const { error } = await supabase.from('columns').delete().eq('id', columnId);
     if (error) {
       setColumns(prevCols); // Rollback
+      setCards(prevCards);
       alert('Error al eliminar la columna: ' + error.message);
     }
-  }, [columns]);
+  }, [columns, cards]);
 
   const updateColumn = useCallback(async (columnId, name) => {
     const prevCols = [...columns];
@@ -409,6 +413,23 @@ export function BoardProvider({ children }) {
     }
   }, [subtasks]);
 
+  const addColumn = useCallback(async (name) => {
+    const clean = name.trim();
+    if (!clean) return;
+    const palette = ['#4A90D9', '#38C97A', '#F5A623', '#E74C3C', '#9B59B6', '#1ABC9C', '#3498DB', '#E67E22'];
+    const position = columns.length ? Math.max(...columns.map((c) => c.position)) + 1 : 0;
+    const newCol = { id: `col-${Date.now()}`, name: clean, position, accentColor: palette[columns.length % palette.length] };
+    const prevCols = [...columns];
+    setColumns((prev) => [...prev, newCol]);
+    const { data, error } = await supabase.from('columns').insert(newCol).select().single();
+    if (error) {
+      setColumns(prevCols); // Rollback
+      alert('Error al crear la columna: ' + error.message);
+      return;
+    }
+    setColumns((prev) => prev.map((c) => (c.id === newCol.id ? data : c)));
+  }, [columns]);
+
   const duplicateColumn = useCallback(async (columnId) => {
     const colToDuplicate = columns.find(c => c.id === columnId);
     if (!colToDuplicate) return;
@@ -423,13 +444,13 @@ export function BoardProvider({ children }) {
       return col;
     });
     
-    const tempId = crypto.randomUUID();
+    const tempId = `col-${Date.now()}`;
     const newCol = { ...colToDuplicate, id: tempId, name: `${colToDuplicate.name} (Copia)`, position: newPosition };
     
     const finalColumns = [...updatedColumns, newCol].sort((a,b) => a.position - b.position);
     setColumns(finalColumns);
     
-    const { id, ...dbCol } = newCol;
+    const dbCol = newCol; // con id propio, para no depender de un valor por defecto de la base
     
     const promises = [
       supabase.from('columns').insert(dbCol).select().single(),
@@ -523,6 +544,7 @@ export function BoardProvider({ children }) {
       updateLabel,
       clearColumn,
       deleteColumn,
+      addColumn,
       updateColumn,
       setColumnDone,
       setColumnNotify,
@@ -561,6 +583,7 @@ export function BoardProvider({ children }) {
       updateLabel,
       clearColumn,
       deleteColumn,
+      addColumn,
       updateColumn,
       setColumnDone,
       setColumnNotify,
