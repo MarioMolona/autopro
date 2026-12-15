@@ -33,8 +33,8 @@ export function BoardProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [highlightedCommentId, setHighlightedCommentId] = useState(null);
 
-  const fetchBoardData = useCallback(async () => {
-    setLoading(true);
+  const fetchBoardData = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true);
     const [colsRes, cardsRes, labelsRes, commentsRes, asgnRes, lblRes] = await Promise.all([
       supabase.from('columns').select('*').order('position', { ascending: true }),
       supabase.from('cards').select('*').order('position', { ascending: true }),
@@ -58,53 +58,91 @@ export function BoardProvider({ children }) {
       });
       setCards(formattedCards);
     }
-    setLoading(false);
+    if (!silent) setLoading(false);
   }, []);
 
   useEffect(() => {
     fetchBoardData();
 
-    // Supabase Realtime Subscriptions
+    // Tiempo real: lo que cambia otra persona (o tu otro dispositivo) aparece solo.
+    const upsertById = (setter, row) => setter((prev) => (
+      prev.some((x) => x.id === row.id) ? prev.map((x) => (x.id === row.id ? { ...x, ...row } : x)) : [...prev, row]
+    ));
+    const removeById = (setter, id) => setter((prev) => prev.filter((x) => x.id !== id));
+    const patchCard = (cardId, fn) => setCards((prev) => prev.map((c) => (c.id === cardId ? fn(c) : c)));
+
+    let subscribedBefore = false;
     const channel = supabase.channel('board-changes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'cards' }, payload => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cards' }, (payload) => {
         if (payload.eventType === 'INSERT') {
-          setCards(prev => {
-            if (prev.find(c => c.id === payload.new.id)) return prev;
-            return [...prev, { ...payload.new, assignees: [], labels: [] }];
-          });
+          setCards((prev) => (prev.some((c) => c.id === payload.new.id) ? prev : [...prev, { ...payload.new, assignees: [], labels: [] }]));
         } else if (payload.eventType === 'UPDATE') {
-          setCards(prev => prev.map(c => c.id === payload.new.id ? { ...c, ...payload.new } : c));
+          setCards((prev) => prev.map((c) => (c.id === payload.new.id ? { ...c, ...payload.new } : c)));
         } else if (payload.eventType === 'DELETE') {
-          setCards(prev => prev.filter(c => c.id !== payload.old.id));
+          const id = payload.old.id;
+          removeById(setCards, id);
+          setSubtasks((prev) => prev.filter((t) => t.cardId !== id));
+          setSelectedCard((cur) => (cur && cur.id === id ? null : cur));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'columns' }, payload => {
-        if (payload.eventType === 'INSERT') {
-          setColumns(prev => {
-            if (prev.find(c => c.id === payload.new.id)) return prev;
-            return [...prev, payload.new].sort((a,b) => a.position - b.position);
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'columns' }, (payload) => {
+        if (payload.eventType === 'DELETE') {
+          setColumns((prev) => prev.filter((c) => c.id !== payload.old.id));
+          setCards((prev) => prev.filter((c) => c.columnId !== payload.old.id));
+        } else {
+          setColumns((prev) => {
+            const exists = prev.some((c) => c.id === payload.new.id);
+            const next = exists ? prev.map((c) => (c.id === payload.new.id ? { ...c, ...payload.new } : c)) : [...prev, payload.new];
+            return next.sort((a, b) => a.position - b.position);
           });
-        } else if (payload.eventType === 'UPDATE') {
-          setColumns(prev => prev.map(c => c.id === payload.new.id ? { ...c, ...payload.new } : c).sort((a,b) => a.position - b.position));
-        } else if (payload.eventType === 'DELETE') {
-          setColumns(prev => prev.filter(c => c.id !== payload.old.id));
         }
       })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, payload => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'comments' }, (payload) => {
+        if (payload.eventType === 'DELETE') removeById(setComments, payload.old.id);
+        else upsertById(setComments, payload.new);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'labels' }, (payload) => {
+        if (payload.eventType === 'DELETE') removeById(setLabels, payload.old.id);
+        else upsertById(setLabels, payload.new);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'card_subtasks' }, (payload) => {
+        if (payload.eventType === 'DELETE') removeById(setSubtasks, payload.old.id);
+        else upsertById(setSubtasks, payload.new);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'card_assignees' }, (payload) => {
         if (payload.eventType === 'INSERT') {
-          setComments(prev => {
-            if (prev.find(c => c.id === payload.new.id)) return prev;
-            return [...prev, payload.new];
-          });
-        } else if (payload.eventType === 'UPDATE') {
-          setComments(prev => prev.map(c => c.id === payload.new.id ? payload.new : c));
+          const { cardId, userId } = payload.new;
+          patchCard(cardId, (c) => (c.assignees.includes(userId) ? c : { ...c, assignees: [...c.assignees, userId] }));
         } else if (payload.eventType === 'DELETE') {
-          setComments(prev => prev.filter(c => c.id !== payload.old.id));
+          const { cardId, userId } = payload.old;
+          patchCard(cardId, (c) => ({ ...c, assignees: c.assignees.filter((id) => id !== userId) }));
         }
       })
-      .subscribe();
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'card_labels' }, (payload) => {
+        if (payload.eventType === 'INSERT') {
+          const { cardId, labelId } = payload.new;
+          patchCard(cardId, (c) => (c.labels.includes(labelId) ? c : { ...c, labels: [...c.labels, labelId] }));
+        } else if (payload.eventType === 'DELETE') {
+          const { cardId, labelId } = payload.old;
+          patchCard(cardId, (c) => ({ ...c, labels: c.labels.filter((id) => id !== labelId) }));
+        }
+      })
+      .subscribe((status) => {
+        // Si la conexión se cayó y volvió, se recarga en silencio para no perder nada.
+        if (status === 'SUBSCRIBED') {
+          if (subscribedBefore) fetchBoardData(true);
+          subscribedBefore = true;
+        }
+      });
+
+    // Al volver a la app (celular que estaba en segundo plano, pestaña dormida, sin internet) se pone al día.
+    const refresh = () => { if (document.visibilityState === 'visible') fetchBoardData(true); };
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('online', refresh);
 
     return () => {
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('online', refresh);
       supabase.removeChannel(channel);
     };
   }, [fetchBoardData]);
@@ -154,7 +192,14 @@ export function BoardProvider({ children }) {
     }
 
     // Replace temp ID with real ID
-    setCards(prev => prev.map(c => c.id === tempId ? { ...c, id: data.id, assignees: assignees || [], labels: labels || [], subtasksTotal: created.length, subtasksDone: 0 } : c));
+    setCards(prev => {
+      const mine = { id: data.id, assignees: assignees || [], labels: labels || [], subtasksTotal: created.length, subtasksDone: 0 };
+      const withoutTemp = prev.filter(c => c.id !== tempId);
+      // Si el aviso en tiempo real ya la agregó con su id real, solo se completa; si no, se reemplaza la temporal.
+      return withoutTemp.some(c => c.id === data.id)
+        ? withoutTemp.map(c => (c.id === data.id ? { ...c, ...mine } : c))
+        : prev.map(c => (c.id === tempId ? { ...c, ...mine } : c));
+    });
     return data;
   }, [cards]);
 
@@ -278,7 +323,10 @@ export function BoardProvider({ children }) {
       throw error;
     }
     
-    setComments((prev) => prev.map(c => c.id === tempId ? data : c));
+    setComments((prev) => {
+      const withoutTemp = prev.filter(c => c.id !== tempId);
+      return withoutTemp.some(c => c.id === data.id) ? withoutTemp : prev.map(c => (c.id === tempId ? data : c));
+    });
     // Counters are automatically updated via Postgres triggers, and reflected via Realtime
     return data;
   }, []);

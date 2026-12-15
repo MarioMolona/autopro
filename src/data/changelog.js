@@ -4,9 +4,19 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.3.1';
+export const APP_VERSION = '1.3.2';
 
 export const CHANGELOG = [
+  {
+    version: '1.3.2',
+    date: '16 de diciembre de 2026',
+    title: 'Todo se actualiza en tiempo real',
+    major: true,
+    items: [
+      'Lo que haces en un dispositivo aparece solo en los demás, sin recargar: tarjetas, columnas, comentarios, subtareas, asignaciones y notificaciones.',
+      'Si tu celular estaba en segundo plano o sin internet, al volver a la app se pone al día automáticamente.',
+    ],
+  },
   {
     version: '1.3.1',
     date: '16 de diciembre de 2026',

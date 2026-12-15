@@ -120,6 +120,23 @@ export function AuthProvider({ children }) {
     };
   }, [fetchUsers, handleSessionUser]);
 
+  // Tiempo real: notificaciones propias y cambios en la lista de usuarios.
+  useEffect(() => {
+    if (!currentUser?.id) return undefined;
+    const channel = supabase.channel(`user-${currentUser.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, (payload) => {
+        const row = payload.eventType === 'DELETE' ? payload.old : payload.new;
+        if (payload.eventType !== 'DELETE' && row.userId !== currentUser.id) return;
+        setNotifications((prev) => {
+          if (payload.eventType === 'DELETE') return prev.filter((n) => n.id !== row.id);
+          return prev.some((n) => n.id === row.id) ? prev.map((n) => (n.id === row.id ? row : n)) : [...prev, row];
+        });
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'users' }, () => { fetchUsers(); })
+      .subscribe();
+    return () => { supabase.removeChannel(channel); };
+  }, [currentUser?.id, fetchUsers]);
+
   const login = useCallback(async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error || !data.user) {
