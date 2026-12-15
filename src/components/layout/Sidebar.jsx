@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   FolderKanban,
   Users,
+  CalendarDays,
   HelpCircle,
   ChevronLeft,
 } from 'lucide-react';
@@ -13,6 +14,7 @@ import './Sidebar.css';
 const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'projects', label: 'Proyectos', icon: FolderKanban },
+  { id: 'calendar', label: 'Calendario', icon: CalendarDays },
 ];
 const ADMIN_ITEMS = [{ id: 'users', label: 'Usuarios', icon: Users }];
 
