@@ -4,9 +4,16 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.7';
+export const APP_VERSION = '1.5.8';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.8',
+    date: '16 de diciembre de 2026',
+    title: 'Menciones con @ corregidas',
+    major: false,
+    items: ['Las menciones con @ ahora se reconocen completas aunque el nombre sea largo o tenga acentos, se pintan enteras y siempre llega la notificación a la persona.'],
+  },
   {
     version: '1.5.7',
     date: '16 de diciembre de 2026',

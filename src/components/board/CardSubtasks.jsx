@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { mentionedUsers, splitMentions } from '../../utils/mentions';
 import { linkify } from '../../utils/linkify';
 import MentionsList from './MentionsList';
 import { DndContext, PointerSensor, TouchSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core';
@@ -56,8 +57,8 @@ export default function CardSubtasks({ cardId }) {
     await addSubtask(cardId, title);
     const card = cards.find((c) => c.id === cardId);
     const low = title.toLowerCase();
-    allUsers.forEach((u) => {
-      if (u.id !== currentUser?.id && low.includes(`@${u.fullName.toLowerCase()}`)) {
+    mentionedUsers(title, allUsers).forEach((u) => {
+      if (u.id !== currentUser?.id) {
         insertNotification(u.id, 'mention', { cardTitle: card?.title || '', mentionedBy: currentUser.fullName, cardId });
       }
     });
@@ -75,12 +76,9 @@ export default function CardSubtasks({ cardId }) {
     setMention(null);
   };
 
-  const renderTitle = (title) => {
-    const names = allUsers.map((u) => u.fullName).filter(Boolean).sort((a, b) => b.length - a.length);
-    const re = new RegExp(`(@(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')}))`, 'gi');
-    if (!names.length) return linkify(title);
-    return linkify(title, (chunk) => chunk.split(re).map((part, i) => (part.startsWith('@') && i % 2 === 1 ? <span key={i} className="comment-mention">{part}</span> : part)));
-  };
+  const renderTitle = (title) => linkify(title, (chunk) => splitMentions(chunk, allUsers).map((part, i) => (
+    part.mention ? <span key={i} className="comment-mention">{part.text}</span> : part.text
+  )));
 
   return (
     <section className="card-detail__section">

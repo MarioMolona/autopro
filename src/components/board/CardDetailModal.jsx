@@ -5,6 +5,7 @@ import Badge from '../ui/Badge';
 import Avatar from '../ui/Avatar';
 import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
+import { mentionedUsers, splitMentions } from '../../utils/mentions';
 import { linkify } from '../../utils/linkify';
 import MentionsList from './MentionsList';
 import EditLabelsModal from './EditLabelsModal';
@@ -277,11 +278,8 @@ export default function CardDetailModal({ card, onClose }) {
     }
 
     // Notify mentioned users
-    const mentions = commentText.match(/@\w+\s*\w*/g) || [];
-    mentions.forEach(mention => {
-      const mentionName = mention.substring(1).trim();
-      const mentionedUser = allUsers.find(u => u.fullName.toLowerCase() === mentionName.toLowerCase());
-      if (mentionedUser && mentionedUser.id !== currentUser.id) {
+    mentionedUsers(commentText, allUsers).forEach((mentionedUser) => {
+      if (mentionedUser.id !== currentUser.id) {
         insertNotification(mentionedUser.id, 'mention', {
           cardTitle: card.title,
           mentionedBy: currentUser.fullName,
@@ -346,8 +344,8 @@ export default function CardDetailModal({ card, onClose }) {
 
   // Helper for highlights in text
   const renderCommentText = (text) => {
-    return linkify(text, (chunk) => chunk.split(/(@\w+\s*\w*)/g).map((part, i) => (
-      part.startsWith('@') ? <span key={i} className="comment-mention">{part}</span> : part
+    return linkify(text, (chunk) => splitMentions(chunk, allUsers).map((part, i) => (
+      part.mention ? <span key={i} className="comment-mention">{part.text}</span> : part.text
     )));
   };
 
