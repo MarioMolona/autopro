@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useState, useRef } from 'react';
 import { X, Camera, Save, User as UserIcon, Mail, Shield, Lock } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -86,7 +87,7 @@ export default function UserProfileModal({ isOpen, onClose }) {
     onClose();
   };
 
-  return (
+  return createPortal(
     <div className="profile-modal-overlay" onClick={onClose}>
       <div className="profile-modal" onClick={e => e.stopPropagation()}>
         <div className="profile-modal__header">
@@ -212,5 +213,5 @@ export default function UserProfileModal({ isOpen, onClose }) {
         )}
       </div>
     </div>
-  );
+  , document.body);
 }

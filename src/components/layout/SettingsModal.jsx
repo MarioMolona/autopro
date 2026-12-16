@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import PushSettings from './PushSettings';
@@ -23,7 +24,7 @@ export default function SettingsModal({ isOpen, onClose }) {
     setActiveRole(e.target.value);
   };
 
-  return (
+  return createPortal(
     <div className="settings-modal-overlay" onClick={onClose}>
       <div className="settings-modal" onClick={(e) => e.stopPropagation()}>
         <header className="settings-modal__header">
@@ -72,5 +73,5 @@ export default function SettingsModal({ isOpen, onClose }) {
         </footer>
       </div>
     </div>
-  );
+  , document.body);
 }

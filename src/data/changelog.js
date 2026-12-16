@@ -4,9 +4,16 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.3';
+export const APP_VERSION = '1.5.4';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.4',
+    date: '16 de diciembre de 2026',
+    title: 'Ventanas bien colocadas en iPhone',
+    major: false,
+    items: ['Las tarjetas y ventanas (configuración, perfil) ahora cubren toda la pantalla en iPhone, con su botón de cerrar arriba.'],
+  },
   {
     version: '1.5.3',
     date: '16 de diciembre de 2026',

@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useEffect, useCallback } from 'react';
 import { X } from 'lucide-react';
 import './Modal.css';
@@ -37,7 +38,7 @@ export default function Modal({
 
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="modal-overlay" onClick={onClose} role="dialog" aria-modal="true">
       <div
         className={`modal modal--${size} ${className}`}
@@ -55,6 +56,7 @@ export default function Modal({
         </div>
         <div className="modal__body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
