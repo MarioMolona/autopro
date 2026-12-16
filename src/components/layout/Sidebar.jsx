@@ -4,6 +4,7 @@ import {
   FolderKanban,
   Users,
   CalendarDays,
+  Trash2,
   Bug,
   ChevronLeft,
 } from 'lucide-react';
@@ -17,7 +18,10 @@ const NAV_ITEMS = [
   { id: 'projects', label: 'Proyectos', icon: FolderKanban },
   { id: 'calendar', label: 'Calendario', icon: CalendarDays },
 ];
-const ADMIN_ITEMS = [{ id: 'users', label: 'Usuarios', icon: Users }];
+const ADMIN_ITEMS = [
+  { id: 'users', label: 'Usuarios', icon: Users },
+  { id: 'trash', label: 'Papelera', icon: Trash2 },
+];
 
 /**
  * Sidebar navigation component matching the UX design.

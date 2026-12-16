@@ -134,6 +134,10 @@ export default function UsersPanel() {
                 user_deleted: `eliminó la cuenta de ${m.name}`,
                 invitation_created: `generó una invitación (${m.role})`,
                 invitation_used: `se usó una invitación (${m.role})`,
+                card_trashed: `mandó a la papelera la tarjeta "${m.title}"`,
+                card_restored: `restauró la tarjeta "${m.title}"`,
+                column_trashed: `mandó a la papelera la columna "${m.name}"`,
+                column_restored: `restauró la columna "${m.name}"`,
               }[e.action] || e.action;
               return (
                 <li key={e.id}>

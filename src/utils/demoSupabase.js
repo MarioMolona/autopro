@@ -69,6 +69,8 @@ class Query {
   delete() { this.op = 'delete'; return this; }
   eq(c, v) { this.filters.push((r) => r[c] === v); return this; }
   neq(c, v) { this.filters.push((r) => r[c] !== v); return this; }
+  is(c, v) { this.filters.push((r) => (v === null ? r[c] == null : r[c] === v)); return this; }
+  not(c, op, v) { if (op === 'is' && v === null) this.filters.push((r) => r[c] != null); return this; }
   in(c, vs) { this.filters.push((r) => vs.includes(r[c])); return this; }
   ilike(c, p) { const re = new RegExp(`^${String(p).replace(/%/g, '.*')}$`, 'i'); this.filters.push((r) => re.test(String(r[c] ?? ''))); return this; }
   filter(c, op, v) { return op === 'eq' ? this.eq(c, v) : this; }
@@ -138,9 +140,16 @@ class Query {
 
 export const demoSupabase = {
   from: (table) => new Query(table),
-  rpc: async (fn) => (fn === 'create_invitation'
-    ? { data: 'demo' + uid().replace(/-/g, ''), error: null }
-    : { data: null, error: { message: 'No disponible en modo demo' } }),
+  rpc: async (fn) => {
+    if (fn === 'create_invitation') return { data: 'demo' + uid().replace(/-/g, ''), error: null };
+    if (fn === 'purge_trash') {
+      const before = db.cards.length + db.columns.length;
+      db.cards = db.cards.filter((c) => !c.deletedAt);
+      db.columns = db.columns.filter((c) => !c.deletedAt);
+      return { data: before - db.cards.length - db.columns.length, error: null };
+    }
+    return { data: null, error: { message: 'No disponible en modo demo' } };
+  },
   auth: {
     getSession: async () => ({ data: { session }, error: null }),
     onAuthStateChange: (cb) => {

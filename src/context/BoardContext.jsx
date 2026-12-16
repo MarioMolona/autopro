@@ -36,8 +36,8 @@ export function BoardProvider({ children }) {
   const fetchBoardData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     const [colsRes, cardsRes, labelsRes, commentsRes, asgnRes, lblRes] = await Promise.all([
-      supabase.from('columns').select('*').order('position', { ascending: true }),
-      supabase.from('cards').select('*').order('position', { ascending: true }),
+      supabase.from('columns').select('*').is('deletedAt', null).order('position', { ascending: true }),
+      supabase.from('cards').select('*').is('deletedAt', null).order('position', { ascending: true }),
       supabase.from('labels').select('*'),
       supabase.from('comments').select('*'),
       supabase.from('card_assignees').select('*'),
@@ -77,7 +77,18 @@ export function BoardProvider({ children }) {
         if (payload.eventType === 'INSERT') {
           setCards((prev) => (prev.some((c) => c.id === payload.new.id) ? prev : [...prev, { ...payload.new, assignees: [], labels: [] }]));
         } else if (payload.eventType === 'UPDATE') {
-          setCards((prev) => prev.map((c) => (c.id === payload.new.id ? { ...c, ...payload.new } : c)));
+          const n = payload.new;
+          if (n.deletedAt) {
+            // Mandada a la papelera desde otro dispositivo.
+            removeById(setCards, n.id);
+            setSelectedCard((cur) => (cur && cur.id === n.id ? null : cur));
+          } else {
+            setCards((prev) => {
+              if (prev.some((c) => c.id === n.id)) return prev.map((c) => (c.id === n.id ? { ...c, ...n } : c));
+              fetchBoardData(true); // restaurada: se vuelve a cargar con sus asignados y etiquetas
+              return prev;
+            });
+          }
         } else if (payload.eventType === 'DELETE') {
           const id = payload.old.id;
           removeById(setCards, id);
@@ -89,9 +100,13 @@ export function BoardProvider({ children }) {
         if (payload.eventType === 'DELETE') {
           setColumns((prev) => prev.filter((c) => c.id !== payload.old.id));
           setCards((prev) => prev.filter((c) => c.columnId !== payload.old.id));
+        } else if (payload.new.deletedAt) {
+          setColumns((prev) => prev.filter((c) => c.id !== payload.new.id));
+          setCards((prev) => prev.filter((c) => c.columnId !== payload.new.id));
         } else {
           setColumns((prev) => {
             const exists = prev.some((c) => c.id === payload.new.id);
+            if (!exists && payload.eventType === 'UPDATE') fetchBoardData(true); // restaurada
             const next = exists ? prev.map((c) => (c.id === payload.new.id ? { ...c, ...payload.new } : c)) : [...prev, payload.new];
             return next.sort((a, b) => a.position - b.position);
           });
@@ -260,11 +275,12 @@ export function BoardProvider({ children }) {
     }
   }, [cards]);
 
+  // Borrar = mandar a la papelera (se puede restaurar 30 días). Solo el administrador puede.
   const deleteCard = useCallback(async (cardId) => {
     const prevCards = [...cards];
     setCards((prev) => prev.filter((card) => card.id !== cardId));
-    
-    const { error } = await supabase.from('cards').delete().eq('id', cardId);
+
+    const { error } = await supabase.from('cards').update({ deletedAt: new Date().toISOString() }).eq('id', cardId);
     if (error) {
       setCards(prevCards); // Rollback
       alert('Error al eliminar la tarjeta: ' + error.message);
@@ -362,7 +378,7 @@ export function BoardProvider({ children }) {
     const prevCards = [...cards];
     setCards((prev) => prev.filter((card) => card.columnId !== columnId));
     
-    const { error } = await supabase.from('cards').delete().eq('columnId', columnId);
+    const { error } = await supabase.from('cards').update({ deletedAt: new Date().toISOString() }).eq('columnId', columnId).is('deletedAt', null);
     if (error) {
       setCards(prevCards); // Rollback
       alert('Error al limpiar la columna: ' + error.message);
@@ -372,15 +388,17 @@ export function BoardProvider({ children }) {
   const deleteColumn = useCallback(async (columnId) => {
     const prevCols = [...columns];
     const prevCards = [...cards];
-    // La base de datos borra también las tarjetas de la columna (migración 011).
     setColumns((prev) => prev.filter((col) => col.id !== columnId));
     setCards((prev) => prev.filter((card) => card.columnId !== columnId));
 
-    const { error } = await supabase.from('columns').delete().eq('id', columnId);
-    if (error) {
+    // Primero sus tarjetas y luego la columna, a la papelera (restaurables 30 días).
+    const now = new Date().toISOString();
+    const r1 = await supabase.from('cards').update({ deletedAt: now, deletedWithColumn: true }).eq('columnId', columnId).is('deletedAt', null);
+    const r2 = r1.error ? r1 : await supabase.from('columns').update({ deletedAt: now }).eq('id', columnId);
+    if (r2.error) {
       setColumns(prevCols); // Rollback
       setCards(prevCards);
-      alert('Error al eliminar la columna: ' + error.message);
+      alert('Error al eliminar la columna: ' + r2.error.message);
     }
   }, [columns, cards]);
 
@@ -593,6 +611,7 @@ export function BoardProvider({ children }) {
       clearColumn,
       deleteColumn,
       addColumn,
+      refreshBoard: () => fetchBoardData(true),
       updateColumn,
       setColumnDone,
       setColumnNotify,

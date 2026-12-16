@@ -199,8 +199,8 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
           <p style={{ color: 'var(--color-text-primary)', fontSize: '15px', lineHeight: '1.5' }}>
             ¿Seguro que deseas eliminar la columna <b>{column.name}</b>?<br /><br />
             {cards.length > 0
-              ? `Se perderán permanentemente sus ${cards.length} tarjeta(s), con sus comentarios y archivos.`
-              : 'La columna está vacía.'}
+              ? `Sus ${cards.length} tarjeta(s) irán con ella a la papelera. Podrás restaurarlas durante 30 días.`
+              : 'La columna está vacía. Irá a la papelera y podrás restaurarla durante 30 días.'}
           </p>
           <div style={{ display: 'flex', justifyContent: 'center', gap: '12px', marginTop: '12px' }}>
             <button 

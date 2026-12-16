@@ -4,9 +4,19 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.3.2';
+export const APP_VERSION = '1.4.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.4.0',
+    date: '16 de diciembre de 2026',
+    title: 'Papelera y respaldos',
+    major: true,
+    items: [
+      'Papelera (solo administradores): las tarjetas y columnas que borras se conservan 30 días y puedes restaurarlas.',
+      'Cada noche se guarda un respaldo de los datos del equipo, y queda registrado quién borró o restauró cada cosa.',
+    ],
+  },
   {
     version: '1.3.2',
     date: '16 de diciembre de 2026',

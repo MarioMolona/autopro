@@ -41,3 +41,16 @@ node scripts/smoke-demo.mjs                      # debe terminar con "TODO BIEN"
 Credenciales: las variables de entorno del entorno de Claude (`VITE_SUPABASE_URL`,
 `VITE_SUPABASE_PUBLISHABLE_KEY`, `TEST_ADMIN_EMAIL`, `TEST_ADMIN_PASSWORD`). El script usa la cuenta
 de prueba de administrador como identidad del agente.
+
+## Mantenimiento nocturno (después de las correcciones)
+
+Cada noche, al terminar las correcciones, ejecutar **siempre**:
+
+```bash
+node scripts/maintenance.mjs
+```
+
+Hace dos cosas: (1) sube un respaldo de los datos al bucket privado `backups` de Supabase y conserva
+14 días, y (2) vacía de la papelera lo que lleva más de 30 días. Si falla, dejar un aviso claro en la
+respuesta (no tocar nada más). Para recuperar datos: `node scripts/restore.mjs storage:<archivo>`
+(solo muestra qué falta; con `--apply` agrega lo que falta sin pisar nada).
