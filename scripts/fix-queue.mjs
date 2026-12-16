@@ -18,7 +18,8 @@ async function update(patch) {
 
 if (cmd === 'list') {
   const { data, error } = await supabase.from('fix_requests').select('*')
-    .eq('status', 'pending').order('mode', { ascending: false }).order('createdAt', { ascending: true });
+    .eq('status', 'pending').eq('createdBy', 'usr-001') // solo órdenes del dueño (Mario)
+    .order('mode', { ascending: false }).order('createdAt', { ascending: true });
   if (error) throw new Error(error.message);
   if (!data.length) console.log('Sin correcciones pendientes.');
   for (const f of data) {
