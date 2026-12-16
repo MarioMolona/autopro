@@ -4,9 +4,16 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.6';
+export const APP_VERSION = '1.5.7';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.7',
+    date: '16 de diciembre de 2026',
+    title: 'Duplicar tarjetas completo',
+    major: false,
+    items: ['Al duplicar una tarjeta ahora se copia todo su contenido: descripción, prioridad, fecha, etiquetas, asignados, archivos y subtareas (sin marcar). Los comentarios y el historial no se copian.'],
+  },
   {
     version: '1.5.6',
     date: '16 de diciembre de 2026',

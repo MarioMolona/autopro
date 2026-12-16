@@ -218,6 +218,24 @@ export function BoardProvider({ children }) {
     return data;
   }, [cards]);
 
+  /** Duplica una tarjeta con TODO su contenido: descripción, prioridad, fecha, etiquetas, asignados,
+   *  archivos y subtareas (las subtareas se copian sin marcar). No copia comentarios ni historial. */
+  const duplicateCard = useCallback(async (cardId) => {
+    const src = cards.find((c) => c.id === cardId);
+    if (!src) return null;
+    const subs = subtasks.filter((t) => t.cardId === cardId).sort((a, b) => a.position - b.position);
+    return addCard(src.columnId, {
+      title: `${src.title} (Copia)`,
+      description: src.description || '',
+      priority: src.priority,
+      dueDate: src.dueDate || null,
+      attachments: src.attachments || [],
+      assignees: src.assignees || [],
+      labels: src.labels || [],
+      subtasks: subs.map((t) => t.title),
+    });
+  }, [cards, subtasks, addCard]);
+
   const updateCard = useCallback(async (cardId, updates) => {
     const prevCards = [...cards];
     
@@ -650,6 +668,7 @@ export function BoardProvider({ children }) {
       setFilters,
       isColumnDone,
       duplicateColumn,
+      duplicateCard,
       moveColumn,
       getColumnsWithCards,
       highlightedCommentId,

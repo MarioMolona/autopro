@@ -20,7 +20,7 @@ const PRIORITY_CONFIG = {
  * Shows title, date, labels, assignee avatars, and activity counters.
  */
 export default function KanbanCard({ card, index }) {
-  const { setSelectedCard, deleteCard, addCard, labels: contextLabels } = useBoard();
+  const { setSelectedCard, deleteCard, duplicateCard, labels: contextLabels } = useBoard();
   const { activeRole, allUsers } = useAuth();
   const isAdmin = activeRole === 'admin';
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -110,8 +110,7 @@ export default function KanbanCard({ card, index }) {
               <button 
                 onClick={(e) => {
                   e.stopPropagation(); 
-                  const { id, ...data } = card;
-                  addCard(card.columnId, { ...data, title: card.title + " (Copia)" });
+                  duplicateCard(card.id);
                   setIsMenuOpen(false);
                 }}
                 style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px' }}
