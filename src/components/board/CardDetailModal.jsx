@@ -5,6 +5,7 @@ import Badge from '../ui/Badge';
 import Avatar from '../ui/Avatar';
 import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
+import { linkify } from '../../utils/linkify';
 import MentionsList from './MentionsList';
 import EditLabelsModal from './EditLabelsModal';
 import CardSubtasks from './CardSubtasks';
@@ -102,6 +103,7 @@ export default function CardDetailModal({ card, onClose }) {
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
+  const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [columnId, setColumnId] = useState(card.columnId);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editCommentText, setEditCommentText] = useState('');
@@ -344,12 +346,9 @@ export default function CardDetailModal({ card, onClose }) {
 
   // Helper for highlights in text
   const renderCommentText = (text) => {
-    return text.split(/(@\w+\s*\w*)/g).map((part, i) => {
-      if (part.startsWith('@')) {
-        return <span key={i} className="comment-mention">{part}</span>;
-      }
-      return part;
-    });
+    return linkify(text, (chunk) => chunk.split(/(@\w+\s*\w*)/g).map((part, i) => (
+      part.startsWith('@') ? <span key={i} className="comment-mention">{part}</span> : part
+    )));
   };
 
   const isImg = (name) => /\.(jpg|jpeg|png|gif|webp)$/i.test(name);
@@ -433,17 +432,27 @@ export default function CardDetailModal({ card, onClose }) {
           <section className="card-detail__section">
             <h3 className="card-detail__section-title">Descripción</h3>
             {canEdit ? (
-              <textarea
-                className="card-detail__textarea"
-                placeholder="Añade una descripción más detallada..."
-                rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                onBlur={handleDescriptionSave}
-              />
+              isEditingDescription || !description ? (
+                <textarea
+                  className="card-detail__textarea"
+                  placeholder="Añade una descripción más detallada..."
+                  rows={4}
+                  value={description}
+                  autoFocus={isEditingDescription}
+                  onChange={(e) => setDescription(e.target.value)}
+                  onBlur={() => { handleDescriptionSave(); setIsEditingDescription(false); }}
+                />
+              ) : (
+                <>
+                  <p className="card-detail__description card-detail__description--editable" onClick={() => { if (!window.getSelection()?.toString()) setIsEditingDescription(true); }}>
+                    {linkify(description)}
+                  </p>
+                  <button type="button" className="card-detail__edit-link" onClick={() => setIsEditingDescription(true)}>Editar descripción</button>
+                </>
+              )
             ) : (
               <p className="card-detail__description">
-                {description || 'Sin descripción.'}
+                {description ? linkify(description) : 'Sin descripción.'}
               </p>
             )}
           </section>

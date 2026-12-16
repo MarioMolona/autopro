@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { linkify } from '../../utils/linkify';
 import MentionsList from './MentionsList';
 import { ListChecks, Trash2 } from 'lucide-react';
 import { useBoard } from '../../context/BoardContext';
@@ -49,8 +50,8 @@ export default function CardSubtasks({ cardId }) {
   const renderTitle = (title) => {
     const names = allUsers.map((u) => u.fullName).filter(Boolean).sort((a, b) => b.length - a.length);
     const re = new RegExp(`(@(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')}))`, 'gi');
-    if (!names.length) return title;
-    return title.split(re).map((part, i) => (part.startsWith('@') && i % 2 === 1 ? <span key={i} className="comment-mention">{part}</span> : part));
+    if (!names.length) return linkify(title);
+    return linkify(title, (chunk) => chunk.split(re).map((part, i) => (part.startsWith('@') && i % 2 === 1 ? <span key={i} className="comment-mention">{part}</span> : part)));
   };
 
   return (

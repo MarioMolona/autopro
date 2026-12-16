@@ -4,9 +4,19 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.1';
+export const APP_VERSION = '1.5.2';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.2',
+    date: '16 de diciembre de 2026',
+    title: 'Enlaces en las tarjetas',
+    major: false,
+    items: [
+      'Los enlaces (por ejemplo de Drive) en descripciones, comentarios y subtareas ahora se pueden abrir con un toque.',
+      'El texto se puede seleccionar y copiar. Para editar la descripción: toca el texto o "Editar descripción".',
+    ],
+  },
   {
     version: '1.5.1',
     date: '16 de diciembre de 2026',

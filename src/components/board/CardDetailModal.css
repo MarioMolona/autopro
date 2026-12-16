@@ -394,3 +394,10 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Texto seleccionable y enlaces visibles */
+.card-detail__description, .card-detail__comment-text, .subtasks__item span { -webkit-user-select: text; user-select: text; }
+.card-detail__description { white-space: pre-wrap; overflow-wrap: anywhere; }
+.card-detail__description--editable { cursor: text; }
+.linkified { color: var(--color-primary-500); text-decoration: underline; word-break: break-all; }
+.card-detail__edit-link { background: none; border: none; color: var(--color-text-tertiary); font-size: 12px; cursor: pointer; padding: 4px 0; }
