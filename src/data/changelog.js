@@ -4,9 +4,16 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.5';
+export const APP_VERSION = '1.5.6';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.6',
+    date: '16 de diciembre de 2026',
+    title: 'Menos espera si el servidor tarda',
+    major: false,
+    items: ['Si el servidor tarda en responder, la app lo avisa en vez de quedarse en la pantalla de carga. Además se redujo el trabajo de fondo.'],
+  },
   {
     version: '1.5.5',
     date: '16 de diciembre de 2026',

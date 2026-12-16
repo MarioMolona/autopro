@@ -85,7 +85,7 @@ export function AuthProvider({ children }) {
         supabase.from('users').update({ lastSeenAt: new Date().toISOString() }).eq('id', currentUser.id).then(() => {});
       }
     };
-    const t = setInterval(beat, 120000);
+    const t = setInterval(beat, 300000);
     document.addEventListener('visibilitychange', beat);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', beat); };
   }, [currentUser?.id]);
@@ -126,7 +126,12 @@ export function AuthProvider({ children }) {
         setLoading(false);
       }
     }
-    init();
+    // Si el servidor no responde, no dejar la pantalla de carga para siempre
+    const slow = setTimeout(() => {
+      setLoading(false);
+      setAuthNotice((n) => n || 'El servidor está tardando en responder. Espera un momento y recarga la página.');
+    }, 12000);
+    init().finally(() => clearTimeout(slow));
 
     return () => {
       if (subscription) subscription.unsubscribe();
