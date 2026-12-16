@@ -83,12 +83,12 @@ export default function CreateCardModal({ columnId, onClose }) {
           <span className="create-card-form__label">Plantilla</span>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <button type="button" onClick={() => applyTemplate('')}
-              style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${!templateId ? 'var(--color-primary-500)' : 'var(--color-border)'}`, background: !templateId ? 'var(--color-primary-50)' : '#fff', cursor: 'pointer', fontSize: 13 }}>
+              style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${!templateId ? 'var(--color-primary-500)' : 'var(--color-border)'}`, background: !templateId ? 'var(--color-primary-50)' : 'var(--color-neutral-0)', cursor: 'pointer', fontSize: 13 }}>
               En blanco
             </button>
             {CARD_TEMPLATES.map((t) => (
               <button type="button" key={t.id} onClick={() => applyTemplate(t.id)}
-                style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${templateId === t.id ? 'var(--color-primary-500)' : 'var(--color-border)'}`, background: templateId === t.id ? 'var(--color-primary-50)' : '#fff', cursor: 'pointer', fontSize: 13 }}>
+                style={{ padding: '6px 12px', borderRadius: 999, border: `1px solid ${templateId === t.id ? 'var(--color-primary-500)' : 'var(--color-border)'}`, background: templateId === t.id ? 'var(--color-primary-50)' : 'var(--color-neutral-0)', cursor: 'pointer', fontSize: 13 }}>
                 {t.icon} {t.name}
               </button>
             ))}

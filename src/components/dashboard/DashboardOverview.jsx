@@ -25,6 +25,9 @@ function mentionSnippet(text = '', name = '') {
 /**
  * Dashboard: estadísticas, mis asignaciones, equipo y últimas menciones.
  */
+/** En línea = actividad en los últimos 5 minutos. */
+const isOnline = (u) => (u.lastSeenAt && Date.now() - new Date(u.lastSeenAt).getTime() < 5 * 60 * 1000 ? 1 : 0);
+
 export default function DashboardOverview() {
   const { currentUser, allUsers, activeUsers, notifications, markNotificationAsRead } = useAuth();
   const { columns, cards, comments, setSelectedCard, setHighlightedCommentId } = useBoard();
@@ -117,13 +120,13 @@ export default function DashboardOverview() {
             <h2 className="dashboard-section__title">Equipo en Línea</h2>
           </div>
           <div className="team-status-list">
-            {activeUsers.slice(0, 5).map((user) => (
+            {[...activeUsers].sort((a, b) => (isOnline(b) - isOnline(a))).slice(0, 8).map((user) => (
               <div key={user.id} className="team-status-item">
                 <div className="team-status-item__info">
                   <span className="team-status-item__name">{user.fullName}</span>
                   <span className="team-status-item__role">{user.isAiAgent ? 'AI Agent' : user.role}</span>
                 </div>
-                <div className={`status-indicator status-indicator--${user.isActive ? 'online' : 'offline'}`} />
+                <div title={isOnline(user) ? 'En línea' : 'Desconectado'} className={`status-indicator status-indicator--${isOnline(user) ? 'online' : 'offline'}`} />
               </div>
             ))}
           </div>

@@ -140,3 +140,41 @@
   --z-modal: 400;
   --z-toast: 500;
 }
+
+/* ============ Modo oscuro ============ */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-neutral-0: #1A1F2B;
+  --color-neutral-50: #1F2533;
+  --color-neutral-100: #252C3B;
+  --color-neutral-200: #2F374A;
+  --color-neutral-300: #3D4660;
+  --color-neutral-400: #6E7891;
+  --color-neutral-500: #8D97AD;
+  --color-neutral-600: #AAB3C5;
+  --color-neutral-700: #C8CDD8;
+  --color-neutral-800: #E2E5ED;
+  --color-neutral-900: #F0F2F7;
+  --color-primary-50: #1B2A40;
+  --color-primary-100: #213650;
+  --color-success-bg: #14301F;
+  --color-warning-bg: #38290F;
+  --color-danger-bg: #3A1B18;
+  --color-info-bg: #14293A;
+  --color-bg-app: #11141C;
+  --color-bg-sidebar: #1A1F2B;
+  --color-bg-card: #1A1F2B;
+  --color-bg-column: #202635;
+  --color-bg-header: #1A1F2B;
+  --color-bg-modal-overlay: rgba(0, 0, 0, 0.65);
+  --color-text-primary: #E8EBF2;
+  --color-text-secondary: #9BA3B5;
+  --color-text-tertiary: #6E7891;
+  --color-border-light: #2F374A;
+  --color-border-medium: #3D4660;
+  --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+:root[data-theme="dark"] input, :root[data-theme="dark"] textarea, :root[data-theme="dark"] select {
+  background: var(--color-neutral-100); color: var(--color-text-primary);
+}
+:root[data-theme="dark"] .app-layout__banner { background: #3a2c0c !important; color: #f0c674 !important; border-color: #5a4515 !important; }

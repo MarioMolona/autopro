@@ -57,7 +57,7 @@ export default function AddMemberModal({ isOpen, onClose }) {
           <button key={id} type="button" onClick={() => { setMode(id); setError(''); }}
             style={{ flex: 1, padding: '8px 10px', borderRadius: 8, cursor: 'pointer', fontSize: 13,
               border: `1px solid ${mode === id ? 'var(--color-primary-500)' : 'var(--color-border)'}`,
-              background: mode === id ? 'var(--color-primary-50)' : '#fff' }}>
+              background: mode === id ? 'var(--color-primary-50)' : 'var(--color-neutral-0)' }}>
             {label}
           </button>
         ))}

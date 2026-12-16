@@ -4,9 +4,21 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.5.1';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.1',
+    date: '16 de diciembre de 2026',
+    title: 'Modo oscuro y mejoras en celular',
+    major: true,
+    items: [
+      'Modo claro, oscuro o automático (según tu dispositivo): elígelo en el menú de tu foto.',
+      'Ahora puedes mencionar con @ también en las subtareas.',
+      '"Equipo en línea" muestra quién está conectado de verdad (últimos 5 minutos).',
+      'Celular: las tarjetas ya no se cortan abajo, las métricas van en 2×2, la lista de @ se ve completa y puedes mover tarjetas manteniéndolas presionadas.',
+    ],
+  },
   {
     version: '1.5.0',
     date: '16 de diciembre de 2026',

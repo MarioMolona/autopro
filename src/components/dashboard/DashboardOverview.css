@@ -317,7 +317,7 @@
 .mention-item__title { font-weight: 600; font-size: 14px; color: var(--color-text-primary); }
 .mention-item__snippet { font-size: 13px; color: var(--color-text-secondary); font-style: italic; }
 .mention-item__date { font-size: 11px; color: var(--color-text-tertiary, #9aa0aa); }
-.mention-item--seen { background: #f1f2f4; border-left-color: #c9ccd2; }
+.mention-item--seen { background: var(--color-neutral-100); border-left-color: var(--color-neutral-300); }
 .mention-item--seen .mention-item__title,
 .mention-item--seen .mention-item__snippet,
 .mention-item--seen .mention-item__date { color: #9aa0aa; font-weight: 400; }

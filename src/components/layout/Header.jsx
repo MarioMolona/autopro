@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { Bell, ChevronDown, Plus, LogOut, User, Settings } from 'lucide-react';
+import { Bell, ChevronDown, Plus, LogOut, User, Settings, Sun, Moon, Monitor } from 'lucide-react';
+import { getThemePref, setThemePref } from '../../utils/theme';
 import Avatar from '../ui/Avatar';
 import { useAuth } from '../../context/AuthContext';
 import { useBoard } from '../../context/BoardContext';
@@ -20,6 +21,8 @@ export default function Header() {
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
+  const [themePref, setThemePrefState] = useState(getThemePref());
+  const chooseTheme = (t) => { setThemePref(t); setThemePrefState(t); };
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isSettingsModalOpen, setIsSettingsModalOpen] = useState(false);
   const [openNotifMenuId, setOpenNotifMenuId] = useState(null);
@@ -163,7 +166,7 @@ export default function Header() {
                           {openNotifMenuId === notification.id && (
                             <div style={{ 
                               position: 'absolute', right: '100%', top: '0', zIndex: 100, 
-                              background: '#ffffff', border: '1px solid var(--color-border)', 
+                              background: 'var(--color-neutral-0)', border: '1px solid var(--color-border)', 
                               borderRadius: '6px', padding: '4px', minWidth: '130px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)' 
                             }}>
                               <button 
@@ -232,6 +235,22 @@ export default function Header() {
                   <Settings size={16} />
                   Configuración
                 </button>
+                <div className="header__dropdown-divider" />
+                <div className="header__theme" role="group" aria-label="Tema">
+                  {[['light', 'Claro', Sun], ['dark', 'Oscuro', Moon], ['auto', 'Auto', Monitor]].map(([id, label, Icon]) => (
+                    <button key={id} type="button" className={`header__theme-btn ${themePref === id ? 'is-active' : ''}`} onClick={() => chooseTheme(id)} title={id === 'auto' ? 'Según tu dispositivo' : label}>
+                      <Icon size={15} /> {label}
+                    </button>
+                  ))}
+                </div>
+                <div className="header__dropdown-divider" />
+                <div className="header__theme" role="group" aria-label="Tema">
+                  {[['light', 'Claro', Sun], ['dark', 'Oscuro', Moon], ['auto', 'Auto', Monitor]].map(([id, label, Icon]) => (
+                    <button key={id} type="button" className={`header__theme-btn ${themePref === id ? 'is-active' : ''}`} onClick={() => chooseTheme(id)} title={id === 'auto' ? 'Según tu dispositivo' : label}>
+                      <Icon size={15} /> {label}
+                    </button>
+                  ))}
+                </div>
                 <div className="header__dropdown-divider" />
                 <button 
                   className="header__dropdown-item header__dropdown-item--danger"

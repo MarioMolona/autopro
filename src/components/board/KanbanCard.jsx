@@ -102,7 +102,7 @@ export default function KanbanCard({ card, index }) {
             <div 
               style={{
                 position: 'absolute', top: '100%', right: '0', 
-                background: '#ffffff', border: '1px solid var(--color-border)',
+                background: 'var(--color-neutral-0)', border: '1px solid var(--color-border)',
                 borderRadius: '6px', padding: '4px', zIndex: 200, minWidth: '120px',
                 boxShadow: 'var(--shadow-md)', display: 'flex', flexDirection: 'column', gap: '2px'
               }}

@@ -1,5 +1,5 @@
 .rp { position: fixed; left: 12px; bottom: 64px; width: min(430px, calc(100vw - 24px)); max-height: 74vh; overflow-y: auto; z-index: 1000;
-  background: #fff; border: 1px solid var(--color-border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.22); }
+  background: var(--color-neutral-0); border: 1px solid var(--color-border); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.22); }
 .rp__head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--color-border-light); font-size: 14px; }
 .rp__x { background: none; border: none; font-size: 20px; line-height: 1; cursor: pointer; color: var(--color-text-secondary); }
 .rp__tabs { display: flex; border-bottom: 1px solid var(--color-border-light); }
@@ -21,7 +21,7 @@
 .rp__detail h4 { margin: 0 0 2px; font-size: 14px; }
 .rp__detail p { white-space: pre-wrap; font-size: 13px; margin: 8px 0; }
 .rp__actions { display: flex; gap: 8px; flex-wrap: wrap; }
-.rp__btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--color-border); background: #fff; cursor: pointer; font-size: 13px; }
+.rp__btn { padding: 6px 12px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-neutral-0); cursor: pointer; font-size: 13px; }
 .rp__btn--primary { background: var(--color-primary-500); color: #fff; border-color: var(--color-primary-500); }
 .rp__btn:disabled { opacity: .6; cursor: default; }
 .rp__msg { padding: 7px 10px; border-radius: 6px; font-size: 12px; }

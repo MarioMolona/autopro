@@ -5,6 +5,7 @@ import {
   closestCorners,
   KeyboardSensor,
   PointerSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   DragOverlay,
@@ -80,13 +81,16 @@ export default function KanbanBoard() {
     useSensor(PointerSensor, {
       activationConstraint: { distance: 8 },
     }),
+    // Celular: mantener presionada la tarjeta ~0.3 s para arrastrarla
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 300, tolerance: 8 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     })
   );
 
-  // En celular no se arrastra (se desliza para cambiar de columna; mover = selector "Estado" de la tarjeta)
-  const activeSensors = isViewer || isMobile ? [] : sensors;
+    const activeSensors = isViewer ? [] : sensors;
 
   const handleDragStart = useCallback((event) => {
     if (isViewer) return;
@@ -171,7 +175,7 @@ export default function KanbanBoard() {
         )}
         <div 
           ref={boardRef}
-          className="kanban-board" 
+          className={`kanban-board ${activeCard ? 'kanban-board--dragging' : ''}`} 
           onWheel={(e) => {
             if (e.deltaY !== 0) {
               e.currentTarget.scrollLeft += e.deltaY;

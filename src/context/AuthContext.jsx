@@ -77,6 +77,19 @@ export function AuthProvider({ children }) {
     }
   }, [fetchNotifications, fetchUsers, refreshMfaStatus]);
 
+  // Presencia: avisa cada 2 min que sigues conectado (mientras la app está visible)
+  useEffect(() => {
+    if (!currentUser?.id) return undefined;
+    const beat = () => {
+      if (document.visibilityState === 'visible') {
+        supabase.from('users').update({ lastSeenAt: new Date().toISOString() }).eq('id', currentUser.id).then(() => {});
+      }
+    };
+    const t = setInterval(beat, 120000);
+    document.addEventListener('visibilitychange', beat);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', beat); };
+  }, [currentUser?.id]);
+
   // Initialize session and auth state listener
   useEffect(() => {
     let subscription;

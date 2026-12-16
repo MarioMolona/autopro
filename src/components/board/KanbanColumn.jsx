@@ -138,7 +138,7 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
             </button>
           )}
           {isMenuOpen && (
-            <div style={{ position: 'absolute', top: '100%', right: '0', background: '#ffffff', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '4px', zIndex: 9999, display: 'flex', flexDirection: 'column', minWidth: '140px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', gap: '2px' }}>
+            <div style={{ position: 'absolute', top: '100%', right: '0', background: 'var(--color-neutral-0)', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '4px', zIndex: 9999, display: 'flex', flexDirection: 'column', minWidth: '140px', boxShadow: '0 4px 12px rgba(0,0,0,0.15)', gap: '2px' }}>
               <button onClick={() => { setIsRenaming(true); setIsMenuOpen(false); }} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '8px 12px', fontSize: '13px', cursor: 'pointer', borderRadius: '4px', color: 'var(--color-text-primary)' }}>Renombrar</button>
               <button
                 onClick={() => { setColumnDone(column.id, !isColumnDone(column, columns)); setIsMenuOpen(false); }}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import MentionsList from './MentionsList';
 import { ListChecks, Trash2 } from 'lucide-react';
 import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
@@ -7,7 +8,9 @@ import './CardExtras.css';
 /** Lista de tareas dentro de la tarjeta, con barra de progreso. */
 export default function CardSubtasks({ cardId }) {
   const { subtasks, addSubtask, toggleSubtask, deleteSubtask } = useBoard();
-  const { activeRole, allUsers } = useAuth();
+  const { activeRole, allUsers, activeUsers, currentUser, insertNotification } = useAuth();
+  const { cards } = useBoard();
+  const [mention, setMention] = useState(null); // filtro actual cuando escribes @
   const [text, setText] = useState('');
   const canEdit = activeRole === 'admin' || activeRole === 'user';
 
@@ -20,7 +23,34 @@ export default function CardSubtasks({ cardId }) {
     const title = text.trim();
     if (!title) return;
     setText('');
+    setMention(null);
     await addSubtask(cardId, title);
+    const card = cards.find((c) => c.id === cardId);
+    const low = title.toLowerCase();
+    allUsers.forEach((u) => {
+      if (u.id !== currentUser?.id && low.includes(`@${u.fullName.toLowerCase()}`)) {
+        insertNotification(u.id, 'mention', { cardTitle: card?.title || '', mentionedBy: currentUser.fullName, cardId });
+      }
+    });
+  };
+
+  const onChangeText = (e) => {
+    const v = e.target.value;
+    setText(v);
+    const m = v.match(/@([^@\s]*)$/);
+    setMention(m ? m[1] : null);
+  };
+
+  const pickMention = (user) => {
+    setText((t) => t.replace(/@[^@\s]*$/, `@${user.fullName} `));
+    setMention(null);
+  };
+
+  const renderTitle = (title) => {
+    const names = allUsers.map((u) => u.fullName).filter(Boolean).sort((a, b) => b.length - a.length);
+    const re = new RegExp(`(@(?:${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')}))`, 'gi');
+    if (!names.length) return title;
+    return title.split(re).map((part, i) => (part.startsWith('@') && i % 2 === 1 ? <span key={i} className="comment-mention">{part}</span> : part));
   };
 
   return (
@@ -44,7 +74,7 @@ export default function CardSubtasks({ cardId }) {
                 disabled={!canEdit}
                 onChange={() => toggleSubtask(t.id)}
               />
-              <span>{t.title}</span>
+              <span>{renderTitle(t.title)}</span>
               {t.createdBy && (
                 <small className="subtasks__author">
                   · añadida por {allUsers.find((u) => u.id === t.createdBy)?.fullName || 'alguien'}
@@ -61,13 +91,16 @@ export default function CardSubtasks({ cardId }) {
       </ul>
       {items.length === 0 && !canEdit && <p className="card-detail__empty-text">Sin subtareas.</p>}
       {canEdit && (
-        <form className="subtasks__add" onSubmit={handleAdd}>
+        <form className="subtasks__add" onSubmit={handleAdd} style={{ position: 'relative' }}>
           <input
             type="text"
-            placeholder="Añadir una subtarea y presionar Enter"
+            placeholder="Añadir una subtarea (usa @ para mencionar)"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={onChangeText}
           />
+          {mention !== null && (
+            <MentionsList users={activeUsers} filter={mention} onSelect={pickMention} position={{ left: 0, top: 0, up: true }} />
+          )}
         </form>
       )}
     </section>

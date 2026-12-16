@@ -203,7 +203,8 @@ export default function CardDetailModal({ card, onClose }) {
       setMentionFilter(mentionMatch[1]);
       setMentionPosition({ 
         top: coords.top + 20, 
-        left: coords.left 
+        left: Math.min(coords.left, 120),
+        up: window.innerWidth <= 768,
       });
       setShowMentions(true);
     } else {
@@ -475,7 +476,7 @@ export default function CardDetailModal({ card, onClose }) {
                               <button onClick={(e) => { e.preventDefault(); setOpenCommentMenuId(openCommentMenuId === comment.id ? null : comment.id); }} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', fontWeight: 'bold', color: 'var(--color-text-secondary)' }}>⋮</button>
                             )}
                             {openCommentMenuId === comment.id && (
-                              <div style={{ position: 'absolute', top: '100%', right: 0, zIndex: 10, background: '#fff', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '4px', display: 'flex', flexDirection: 'column', minWidth: '100px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
+                              <div style={{ position: 'absolute', top: '100%', right: 0, zIndex: 10, background: 'var(--color-neutral-0)', border: '1px solid var(--color-border)', borderRadius: '6px', padding: '4px', display: 'flex', flexDirection: 'column', minWidth: '100px', boxShadow: '0 2px 8px rgba(0,0,0,0.1)' }}>
                                 {canEdit && (
                                   <button onClick={(e) => { e.preventDefault(); setEditingCommentId(comment.id); setEditCommentText(comment.content); setOpenCommentMenuId(null); }} style={{ background: 'none', border: 'none', textAlign: 'left', padding: '6px 12px', fontSize: '13px', cursor: 'pointer', color: 'var(--color-text-primary)' }}>Editar</button>
                                 )}

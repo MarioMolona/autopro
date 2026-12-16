@@ -46,7 +46,8 @@ export default function MentionsList({ users, filter, onSelect, position }) {
       style={{ 
         position: 'absolute', 
         left: position.left, 
-        top: position.top,
+        top: position.up ? position.top - 28 : position.top,
+        transform: position.up ? 'translateY(-100%)' : undefined,
         zIndex: 1000
       }}
       ref={listRef}

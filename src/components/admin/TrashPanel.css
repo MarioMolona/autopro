@@ -7,7 +7,7 @@
 .trash__list li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: var(--color-neutral-0); border: 1px solid var(--color-border-light); border-radius: 10px; }
 .trash__info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .trash__info small { color: var(--color-text-secondary); font-size: 12px; }
-.trash__btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--color-border); background: #fff; cursor: pointer; font-size: 13px; }
+.trash__btn { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--color-border); background: var(--color-neutral-0); cursor: pointer; font-size: 13px; }
 .trash__btn--danger { color: var(--color-danger); }
 .trash__btn:disabled { opacity: .5; cursor: default; }
 .trash__empty { color: var(--color-text-secondary); }
