@@ -4,9 +4,21 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.4.0';
+export const APP_VERSION = '1.5.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.0',
+    date: '16 de diciembre de 2026',
+    title: 'AutoPro optimizado para celular',
+    major: true,
+    items: [
+      'Barra de navegación abajo (Tablero, Dashboard, Calendario y Más) en lugar del menú lateral.',
+      'En el tablero ves una columna por pantalla: desliza de lado o toca los nombres de arriba para saltar entre columnas.',
+      'Para mover una tarjeta, ábrela y cambia el campo "Estado" (ahora también lo pueden usar los colaboradores).',
+      'Tarjetas a pantalla completa, calendario en forma de agenda y usuarios en tarjetas. En computadora todo sigue igual.',
+    ],
+  },
   {
     version: '1.4.0',
     date: '16 de diciembre de 2026',

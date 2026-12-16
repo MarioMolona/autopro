@@ -1,5 +1,6 @@
 import { useView } from '../../context/ViewContext';
 import Sidebar from './Sidebar';
+import BottomNav from './BottomNav';
 import Header from './Header';
 import SubNav from './SubNav';
 import KanbanBoard from '../board/KanbanBoard';
@@ -10,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import WhatsNewModal from './WhatsNewModal';
 import DashboardOverview from '../dashboard/DashboardOverview';
 import './AppLayout.css';
+import '../../styles/mobile.css';
 
 /**
  * Main application layout with navigation and content area.
@@ -22,11 +24,12 @@ export default function AppLayout() {
     <div className="app-layout">
       <WhatsNewModal />
       <Sidebar />
+      <BottomNav />
       <div className="app-layout__main">
         <Header />
         {activeRole === 'admin' && mfaEnabled === false && (
-          <div role="status" style={{ background: '#fff4e0', color: '#8a5a00', fontSize: 13, padding: '6px 16px', borderBottom: '1px solid #f0d9a8' }}>
-            🔒 Protege tu cuenta de administrador: activa la verificación en dos pasos en <strong>tu foto → Mi Perfil</strong>.
+          <div role="status" className="app-layout__banner" style={{ background: '#fff4e0', color: '#8a5a00', fontSize: 13, padding: '6px 16px', borderBottom: '1px solid #f0d9a8' }}>
+            🔒 Activa la verificación en dos pasos en <strong>tu foto → Mi Perfil</strong>.
           </div>
         )}
         {activeView === 'projects' && <SubNav />}

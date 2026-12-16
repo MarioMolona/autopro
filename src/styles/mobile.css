@@ -1,0 +1,71 @@
+/* ===== Optimización para celular (≤768px). En computadora no se aplica nada de esto. ===== */
+@media (max-width: 768px) {
+  html, body { overscroll-behavior-y: none; }
+  .app-layout { height: 100dvh; }
+  .sidebar { display: none; }
+  .app-layout__content { padding-bottom: calc(60px + env(safe-area-inset-bottom)); -webkit-overflow-scrolling: touch; }
+  .app-layout__banner { font-size: 12px !important; padding: 5px 12px !important; }
+
+  /* Inputs a 16px: iOS no hace zoom al tocar */
+  input, select, textarea { font-size: 16px !important; }
+  button, select { touch-action: manipulation; }
+
+  /* Encabezado compacto */
+  .header { padding: 0 12px; gap: 8px; padding-top: env(safe-area-inset-top); }
+  .header__team-avatars { display: none; }
+  .header__add-member span { display: none; }
+  .header__add-member { padding: 8px; }
+  .header__right, .header__actions { gap: 8px; }
+  .header__dropdown { max-width: calc(100vw - 16px); }
+  .header__dropdown--notifications { width: calc(100vw - 16px); position: fixed; right: 8px; left: 8px; top: calc(var(--header-height) + env(safe-area-inset-top) + 4px); }
+
+  /* Barra de búsqueda / filtros */
+  .sub-nav { padding: 8px 12px; }
+  .sub-nav__actions { flex-wrap: wrap; gap: 8px; }
+  .sub-nav__filter-panel { position: fixed; left: 8px; right: 8px; width: auto; top: auto; max-height: 70dvh; overflow-y: auto; }
+
+  /* Tablero: una columna por pantalla */
+  .kanban-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 0; flex-shrink: 0; scrollbar-width: none; }
+  .kanban-chips::-webkit-scrollbar { display: none; }
+  .kanban-chips__chip { flex: 0 0 auto; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--color-border); background: #fff; font-size: 13px; color: var(--color-text-primary); white-space: nowrap; }
+  .kanban-chips__chip span { color: var(--color-text-secondary); margin-left: 4px; }
+  .app-layout__content:has(.kanban-chips) { display: flex; flex-direction: column; }
+  .kanban-board { scroll-snap-type: x mandatory; scroll-padding: 0 12px; gap: 12px; padding: 12px; flex: 1; min-height: 0; height: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
+  .kanban-column { flex: 0 0 calc(100vw - 40px); min-width: calc(100vw - 40px); max-width: calc(100vw - 40px); width: calc(100vw - 40px); scroll-snap-align: start; max-height: 100%; }
+  .kanban-board > button, .kanban-board > form { flex: 0 0 calc(100vw - 40px) !important; }
+  .kanban-column__header { cursor: default; }
+
+  /* Ventanas a pantalla completa */
+  .modal-overlay { padding: 0; align-items: stretch; }
+  .modal { width: 100% !important; max-width: none !important; max-height: none; height: 100dvh; border-radius: 0; }
+  .modal__header { padding-top: calc(var(--spacing-lg) + env(safe-area-inset-top)); }
+  .modal__close { width: 44px; height: 44px; }
+  .card-detail { display: flex; flex-direction: column; gap: 16px; }
+  .card-detail__sidebar { order: -1; }
+  .card-detail__main { order: 1; }
+
+  /* Calendario como agenda: solo días con tarjetas, uno bajo otro */
+  .calendar { padding: 12px; }
+  .calendar__title { font-size: 20px; }
+  .calendar__legend-note { display: none; }
+  .calendar__grid { display: flex; flex-direction: column; }
+  .calendar__weekday, .calendar__cell--empty, .calendar__cell:not(:has(.cal-chip)) { display: none; }
+  .calendar__cell { min-height: 0; border-right: none; flex-direction: row; gap: 10px; padding: 10px 12px; }
+  .calendar__day { min-width: 28px; font-size: 16px; }
+  .calendar__cards { flex: 1; min-width: 0; }
+  .cal-chip { font-size: 13px; padding: 8px 10px; min-height: 36px; }
+
+  /* Usuarios: tarjetas apiladas */
+  .users-panel { padding: 12px; }
+  .users-panel__table thead { display: none; }
+  .users-panel__table, .users-panel__table tbody, .users-panel__table tr, .users-panel__table td { display: block; width: 100%; }
+  .users-panel__table tr { padding: 12px; border-bottom: 1px solid var(--color-border-light); }
+  .users-panel__table td { padding: 4px 0; border: none; }
+  .users-panel__btn { min-height: 40px; margin: 4px 6px 0 0; }
+
+  /* Reportar un problema: casi ancho completo, sobre la barra inferior */
+  .rp { left: 8px; right: 8px; width: auto; bottom: calc(64px + env(safe-area-inset-bottom)); max-height: 70dvh; }
+
+  /* Notificación / pasos: botones cómodos de tocar */
+  .header__btn { min-width: 44px; min-height: 44px; }
+}

@@ -580,7 +580,7 @@ export default function CardDetailModal({ card, onClose }) {
             <span className="card-detail__field-label">
               <Activity size={14} /> Estado
             </span>
-            {canEdit ? (
+            {activeRole === 'admin' || activeRole === 'user' ? (
               <select 
                 className="card-detail__select" 
                 value={columnId} 

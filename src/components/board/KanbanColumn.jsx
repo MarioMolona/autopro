@@ -1,3 +1,4 @@
+import useIsMobile from '../../hooks/useIsMobile';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
@@ -15,6 +16,7 @@ import './KanbanColumn.css';
  */
 
 export default function KanbanColumn({ column, cards, onAddCard }) {
+  const isMobile = useIsMobile();
   const { 
     setNodeRef: setSortableRef, 
     attributes, 
@@ -25,6 +27,7 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
   } = useSortable({
     id: column.id,
     data: { type: 'column', column },
+    disabled: isMobile,
   });
 
   const { setNodeRef: setDroppableRef, isOver } = useDroppable({
@@ -81,10 +84,11 @@ export default function KanbanColumn({ column, cards, onAddCard }) {
   return (
     <div
       ref={setSortableRef}
+      data-column-id={column.id}
       style={style}
       className={`kanban-column ${isOver ? 'kanban-column--over' : ''} ${isDragging ? 'kanban-column--dragging' : ''}`}
     >
-      <div className="kanban-column__header" {...(isRenaming ? {} : { ...attributes, ...listeners })}>
+      <div className="kanban-column__header" {...(isRenaming || isMobile ? {} : { ...attributes, ...listeners })}>
         <div className="kanban-column__header-left">
           <span className="kanban-column__accent-bar" />
           {isRenaming ? (

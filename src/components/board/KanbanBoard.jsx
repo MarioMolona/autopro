@@ -1,4 +1,5 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
+import useIsMobile from '../../hooks/useIsMobile';
 import {
   DndContext,
   closestCorners,
@@ -66,6 +67,12 @@ export default function KanbanBoard() {
   const [createModalColumnId, setCreateModalColumnId] = useState(null);
 
   const isViewer = activeRole === 'viewer';
+  const isMobile = useIsMobile();
+  const boardRef = useRef(null);
+  const jumpTo = (id) => {
+    const el = boardRef.current?.querySelector(`[data-column-id="${id}"]`);
+    if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+  };
 
   const columnsWithCards = getColumnsWithCards();
 
@@ -78,7 +85,8 @@ export default function KanbanBoard() {
     })
   );
 
-  const activeSensors = isViewer ? [] : sensors;
+  // En celular no se arrastra (se desliza para cambiar de columna; mover = selector "Estado" de la tarjeta)
+  const activeSensors = isViewer || isMobile ? [] : sensors;
 
   const handleDragStart = useCallback((event) => {
     if (isViewer) return;
@@ -152,7 +160,17 @@ export default function KanbanBoard() {
         onDragOver={handleDragOver}
         onDragEnd={handleDragEnd}
       >
+        {isMobile && (
+          <div className="kanban-chips" role="tablist" aria-label="Columnas">
+            {columnsWithCards.map((c) => (
+              <button key={c.id} type="button" className="kanban-chips__chip" onClick={() => jumpTo(c.id)}>
+                {c.name} <span>{c.cards.length}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <div 
+          ref={boardRef}
           className="kanban-board" 
           onWheel={(e) => {
             if (e.deltaY !== 0) {
