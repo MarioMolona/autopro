@@ -4,9 +4,20 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.2';
+export const APP_VERSION = '1.5.3';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.3',
+    date: '16 de diciembre de 2026',
+    title: 'Subtareas editables y ordenables',
+    major: false,
+    items: [
+      'Subtareas: mantén presionada una y arrástrala para cambiar el orden.',
+      'El autor de una subtarea (y los administradores) puede editar su texto con el lápiz.',
+      'Celular: las tarjetas ya se pueden recorrer hasta abajo y cerrar con la X sin que se desplacen fuera de la pantalla.',
+    ],
+  },
   {
     version: '1.5.2',
     date: '16 de diciembre de 2026',

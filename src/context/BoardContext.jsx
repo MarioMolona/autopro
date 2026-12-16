@@ -465,6 +465,31 @@ export function BoardProvider({ children }) {
     }
   }, [subtasks]);
 
+  const updateSubtaskTitle = useCallback(async (subtaskId, title) => {
+    const clean = title.trim();
+    const current = subtasks.find((t) => t.id === subtaskId);
+    if (!current || !clean || clean === current.title) return;
+    setSubtasks(subtasks.map((t) => t.id === subtaskId ? { ...t, title: clean } : t));
+    const { error } = await supabase.from('card_subtasks').update({ title: clean }).eq('id', subtaskId);
+    if (error) {
+      setSubtasks(subtasks);
+      alert('No se pudo editar la subtarea: ' + error.message);
+    }
+  }, [subtasks]);
+
+  /** Reordena las subtareas de una tarjeta; orderedIds = ids en el nuevo orden. */
+  const reorderSubtasks = useCallback(async (cardId, orderedIds) => {
+    const pos = new Map(orderedIds.map((id, i) => [id, i]));
+    const next = subtasks.map((t) => pos.has(t.id) ? { ...t, position: pos.get(t.id) } : t);
+    setSubtasks(next);
+    const changed = subtasks.filter((t) => pos.has(t.id) && t.position !== pos.get(t.id));
+    const results = await Promise.all(changed.map((t) => supabase.from('card_subtasks').update({ position: pos.get(t.id) }).eq('id', t.id)));
+    if (results.some((r) => r.error)) {
+      setSubtasks(subtasks);
+      alert('No se pudo reordenar las subtareas.');
+    }
+  }, [subtasks]);
+
   const deleteSubtask = useCallback(async (subtaskId) => {
     const current = subtasks.find((t) => t.id === subtaskId);
     if (!current) return;
@@ -619,6 +644,8 @@ export function BoardProvider({ children }) {
       addSubtask,
       toggleSubtask,
       deleteSubtask,
+      updateSubtaskTitle,
+      reorderSubtasks,
       filters,
       setFilters,
       isColumnDone,
