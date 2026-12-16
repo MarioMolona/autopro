@@ -87,3 +87,25 @@ export async function testPushNotification(userId) {
   if (error) throw new Error(error.message);
   return data; // { sent, devices }
 }
+
+/** Estado del permiso de notificaciones de este navegador: 'granted' | 'denied' | 'default' | 'unsupported'. */
+export function notificationPermission() {
+  return 'Notification' in window ? Notification.permission : 'unsupported';
+}
+
+/** Prueba local, sin servidor: muestra una notificación desde este mismo navegador. */
+export async function localTestNotification() {
+  if (!('Notification' in window) || !('serviceWorker' in navigator)) {
+    throw new Error('Este navegador no admite notificaciones.');
+  }
+  const perm = Notification.permission === 'default' ? await Notification.requestPermission() : Notification.permission;
+  if (perm !== 'granted') {
+    throw new Error(`El permiso de notificaciones de este sitio está en "${perm === 'denied' ? 'Bloqueado' : 'Sin decidir'}". Haz clic en el candado de la barra de direcciones → Notificaciones → Permitir.`);
+  }
+  const reg = await navigator.serviceWorker.ready;
+  await reg.showNotification('AutoPro (prueba local)', {
+    body: 'Si ves esto, tu equipo sí muestra notificaciones.',
+    icon: '/icon-192.png',
+    tag: 'autopro-local',
+  });
+}

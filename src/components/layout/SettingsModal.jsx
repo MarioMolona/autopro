@@ -1,7 +1,7 @@
 import { X } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useState, useEffect } from 'react';
-import { checkPushSubscription, subscribeToPush, testPushNotification, pushUnavailableReason } from '../../utils/push';
+import { checkPushSubscription, subscribeToPush, testPushNotification, pushUnavailableReason, localTestNotification, notificationPermission } from '../../utils/push';
 import './SettingsModal.css';
 
 /**
@@ -28,6 +28,15 @@ export default function SettingsModal({ isOpen, onClose }) {
       alert(err.message || 'Error al suscribirse a notificaciones.');
     } finally {
       setLoadingPush(false);
+    }
+  };
+
+  const handleLocalTest = async () => {
+    try {
+      await localTestNotification();
+      alert('Se envió una notificación de prueba desde este mismo navegador.\n\nSi la ves aparecer en la pantalla: tu equipo SÍ muestra notificaciones y el problema está en el envío desde el servidor.\nSi NO la ves: tu sistema o el navegador la está ocultando. Revisa Windows → Configuración → Sistema → Notificaciones (que estén activadas y sin "No molestar" / Asistente de concentración) y que el navegador aparezca permitido en esa lista.');
+    } catch (err) {
+      alert(err.message);
     }
   };
 
@@ -121,6 +130,13 @@ export default function SettingsModal({ isOpen, onClose }) {
               )}
             </div>
             
+            <p style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '8px 0 0' }}>
+              Permiso de este navegador: <strong>{{ granted: 'Permitido', denied: 'Bloqueado', default: 'Sin decidir', unsupported: 'No disponible' }[notificationPermission()]}</strong>
+            </p>
+            <div className="settings-modal__field" style={{marginTop: '0.75rem'}}>
+              <button className="settings-modal__btn" onClick={handleLocalTest}>Probar en este equipo (sin servidor)</button>
+            </div>
+
             {isSubscribed && (
               <div className="settings-modal__field" style={{marginTop: '1rem'}}>
                 <button 

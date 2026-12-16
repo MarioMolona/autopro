@@ -1,20 +1,24 @@
 self.addEventListener('push', function(event) {
-  if (event.data) {
-    const data = event.data.json();
-    const options = {
-      body: data.body,
-      icon: data.icon || '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: data.tag || 'autopro',
-      renotify: true,
-      data: {
-        url: data.url || '/'
-      }
-    };
-    event.waitUntil(
-      self.registration.showNotification(data.title, options)
-    );
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { body: event.data ? event.data.text() : '' };
   }
+  // Siempre se muestra algo: el navegador lo exige para cada push recibido.
+  const options = {
+    body: data.body || 'Tienes una notificación nueva',
+    icon: data.icon || '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: data.tag || 'autopro',
+    renotify: true,
+    data: {
+      url: data.url || '/'
+    }
+  };
+  event.waitUntil(
+    self.registration.showNotification(data.title || 'AutoPro', options)
+  );
 });
 
 self.addEventListener('notificationclick', function(event) {
