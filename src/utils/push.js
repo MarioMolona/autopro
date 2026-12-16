@@ -109,3 +109,13 @@ export async function localTestNotification() {
     tag: 'autopro-local',
   });
 }
+
+/** Desactiva las notificaciones en ESTE dispositivo (el navegador deja de recibirlas y el servidor deja de enviarlas). */
+export async function unsubscribeFromPush() {
+  const registration = await navigator.serviceWorker.ready;
+  const subscription = await registration.pushManager.getSubscription();
+  if (!subscription) return;
+  const endpoint = subscription.endpoint;
+  await supabase.from('push_subscriptions').update({ active: false }).eq('endpoint', endpoint);
+  await subscription.unsubscribe();
+}
