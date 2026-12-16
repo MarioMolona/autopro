@@ -4,9 +4,16 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.4';
+export const APP_VERSION = '1.5.5';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.5',
+    date: '16 de diciembre de 2026',
+    title: 'Corrección del selector de tema',
+    major: false,
+    items: ['El selector de tema claro/oscuro/auto aparecía duplicado en el menú de tu foto; ahora solo hay uno.'],
+  },
   {
     version: '1.5.4',
     date: '16 de diciembre de 2026',

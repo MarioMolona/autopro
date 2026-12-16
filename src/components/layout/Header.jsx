@@ -244,14 +244,6 @@ export default function Header() {
                   ))}
                 </div>
                 <div className="header__dropdown-divider" />
-                <div className="header__theme" role="group" aria-label="Tema">
-                  {[['light', 'Claro', Sun], ['dark', 'Oscuro', Moon], ['auto', 'Auto', Monitor]].map(([id, label, Icon]) => (
-                    <button key={id} type="button" className={`header__theme-btn ${themePref === id ? 'is-active' : ''}`} onClick={() => chooseTheme(id)} title={id === 'auto' ? 'Según tu dispositivo' : label}>
-                      <Icon size={15} /> {label}
-                    </button>
-                  ))}
-                </div>
-                <div className="header__dropdown-divider" />
                 <button 
                   className="header__dropdown-item header__dropdown-item--danger"
                   onClick={logout}
