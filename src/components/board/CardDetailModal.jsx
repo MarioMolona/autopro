@@ -108,6 +108,42 @@ export default function CardDetailModal({ card, onClose }) {
   const [columnId, setColumnId] = useState(card.columnId);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editCommentText, setEditCommentText] = useState('');
+  const editTextareaRef = useRef(null);
+  const [editMention, setEditMention] = useState(null); // { filter, position }
+
+  const handleEditChange = (e) => {
+    const value = e.target.value;
+    setEditCommentText(value);
+    const pos = e.target.selectionStart;
+    const m = value.substring(0, pos).match(/@([^@\s]*)$/);
+    if (m) {
+      const coords = getCaretCoordinates(e.target, pos);
+      setEditMention({ filter: m[1], position: { top: coords.top + 20, left: Math.min(coords.left, 120), up: window.innerWidth <= 768 } });
+    } else {
+      setEditMention(null);
+    }
+  };
+  const handleEditSelectMention = (user) => {
+    const el = editTextareaRef.current;
+    const pos = el.selectionStart;
+    const before = editCommentText.substring(0, pos).replace(/@[^@\s]*$/, '');
+    const after = editCommentText.substring(pos);
+    setEditCommentText(`${before}@${user.fullName} ${after}`);
+    setEditMention(null);
+    setTimeout(() => { el.focus(); const p2 = before.length + user.fullName.length + 2; el.setSelectionRange(p2, p2); }, 0);
+  };
+  const saveEditedComment = (comment) => {
+    updateComment(comment.id, editCommentText);
+    // Avisar solo a quienes se mencionan por primera vez en la edición
+    const before = new Set(mentionedUsers(comment.content, allUsers).map((u) => u.id));
+    mentionedUsers(editCommentText, allUsers).forEach((u) => {
+      if (u.id !== currentUser.id && !before.has(u.id)) {
+        insertNotification(u.id, 'mention', { cardTitle: card.title, mentionedBy: currentUser.fullName, cardId: card.id, commentId: comment.id });
+      }
+    });
+    setEditingCommentId(null);
+    setEditMention(null);
+  };
   const [editingLabelId, setEditingLabelId] = useState(null);
   const [editLabelData, setEditLabelData] = useState({ name: '', color: '' });
   const [isLabelsModalOpen, setIsLabelsModalOpen] = useState(false);
@@ -495,10 +531,13 @@ export default function CardDetailModal({ card, onClose }) {
                           </div>
                         </div>
                         {editingCommentId === comment.id ? (
-                          <div style={{ marginTop: '4px' }}>
-                            <textarea className="card-detail__textarea" value={editCommentText} onChange={(e) => setEditCommentText(e.target.value)} rows={2} />
+                          <div style={{ marginTop: '4px', position: 'relative' }}>
+                            <textarea ref={editTextareaRef} className="card-detail__textarea" value={editCommentText} onChange={handleEditChange} rows={2} />
+                            {editMention && (
+                              <MentionsList users={activeUsers} filter={editMention.filter} onSelect={handleEditSelectMention} position={editMention.position} />
+                            )}
                             <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                              <button onClick={() => { updateComment(comment.id, editCommentText); setEditingCommentId(null); }} className="card-detail__comment-submit">Guardar</button>
+                              <button onClick={() => saveEditedComment(comment)} className="card-detail__comment-submit">Guardar</button>
                               <button onClick={() => setEditingCommentId(null)} style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: '12px' }}>Cancelar</button>
                             </div>
                           </div>

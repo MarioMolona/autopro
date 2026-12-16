@@ -4,9 +4,16 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.8';
+export const APP_VERSION = '1.5.9';
 
 export const CHANGELOG = [
+  {
+    version: '1.5.9',
+    date: '16 de diciembre de 2026',
+    title: 'Menciones al editar comentarios',
+    major: false,
+    items: ['Al editar un comentario ya puedes mencionar con @, y quien se menciona por primera vez en la edición recibe su notificación.'],
+  },
   {
     version: '1.5.8',
     date: '16 de diciembre de 2026',
