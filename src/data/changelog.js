@@ -4,9 +4,16 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.7.0';
+export const APP_VERSION = '1.7.1';
 
 export const CHANGELOG = [
+  {
+    version: '1.7.1',
+    date: '17 de diciembre de 2026',
+    title: 'Barra de búsqueda en celular',
+    major: false,
+    items: ['Se corrigió la barra de búsqueda, orden y filtros del tablero en el celular: ya no se encima con las columnas.'],
+  },
   {
     version: '1.7.0',
     date: '17 de diciembre de 2026',

@@ -19,10 +19,15 @@
   .header__dropdown { max-width: calc(100vw - 16px); }
   .header__dropdown--notifications { width: calc(100vw - 16px); position: fixed; right: 8px; left: 8px; top: calc(var(--header-height) + env(safe-area-inset-top) + 4px); }
 
-  /* Barra de búsqueda / filtros */
-  .sub-nav { padding: 8px 12px; }
-  .sub-nav__actions { flex-wrap: wrap; gap: 8px; }
+  /* Barra de búsqueda / orden / filtros: buscador arriba (ancho completo) y debajo Orden + Filtros */
+  .sub-nav { height: auto; padding: 8px 12px; justify-content: stretch; }
+  .sub-nav__actions { width: 100%; flex-wrap: wrap; gap: 8px; }
+  .sub-nav__search { flex: 1 1 100%; width: 100%; }
+  .sub-nav__search-input, .sub-nav__search input { width: 100%; }
+  .sub-nav__filters { flex: 1 1 0; min-width: 0; }
+  .sub-nav__filter-btn { width: 100%; justify-content: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 40px; }
   .sub-nav__filter-panel { position: fixed; left: 8px; right: 8px; width: auto; top: auto; max-height: 70dvh; overflow-y: auto; }
+  .sub-nav__sort-panel { width: auto; }
 
   /* Tablero: una columna por pantalla */
   .kanban-chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 0; flex-shrink: 0; scrollbar-width: none; }
