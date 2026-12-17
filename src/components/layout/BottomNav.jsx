@@ -6,8 +6,8 @@ import ReportsPopover from './ReportsPopover';
 import './BottomNav.css';
 
 const MAIN = [
-  { id: 'projects', label: 'Tablero', icon: FolderKanban },
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'projects', label: 'Tablero', icon: FolderKanban },
   { id: 'calendar', label: 'Calendario', icon: CalendarDays },
 ];
 

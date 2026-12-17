@@ -4,9 +4,21 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.5.9';
+export const APP_VERSION = '1.6.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.6.0',
+    date: '17 de diciembre de 2026',
+    title: 'Dashboard principal, orden y mejor desplazamiento en celular',
+    major: true,
+    items: [
+      'El Dashboard es ahora la pantalla principal (y la primera en la barra inferior del celular).',
+      'Mis asignaciones muestra todas tus tarjetas (pendientes primero, luego las terminadas) y se ordena por fecha de entrega; puedes cambiarlo con «Ordenar por».',
+      'El tablero también tiene «Ordenar por» junto a Filtros (por defecto, fecha de entrega).',
+      'Celular: deslizar sobre una tarjeta ya no la mueve. Para moverla, mantenla presionada un instante; al acercarla al borde salta a la columna anterior o siguiente. Cada deslizamiento avanza una columna.',
+    ],
+  },
   {
     version: '1.5.9',
     date: '16 de diciembre de 2026',

@@ -106,3 +106,4 @@
   font-size: 13px; color: var(--color-text-primary); display: inline-flex; align-items: center; gap: 4px; justify-content: center;
 }
 .sub-nav__mine:hover, .sub-nav__clear:hover { border-color: var(--color-primary-500); }
+.sub-nav__sort-panel { width: 220px; gap: 4px; }

@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { SORT_OPTIONS, sortCards } from '../../utils/sortCards';
 import { useAuth } from '../../context/AuthContext';
 import { useBoard, isColumnDone } from '../../context/BoardContext';
 import { useView } from '../../context/ViewContext';
@@ -32,6 +34,7 @@ export default function DashboardOverview() {
   const { currentUser, allUsers, activeUsers, notifications, markNotificationAsRead } = useAuth();
   const { columns, cards, comments, setSelectedCard, setHighlightedCommentId } = useBoard();
   const { setActiveView } = useView();
+  const [assignSort, setAssignSort] = useState('due');
 
   const activeCards = cards.filter(c => !c.archived);
   const doneIds = new Set(columns.filter(col => isColumnDone(col, columns)).map(col => col.id));
@@ -49,10 +52,11 @@ export default function DashboardOverview() {
     { label: 'Urgentes', value: urgentTasks, icon: AlertCircle, color: 'var(--color-danger)' },
   ];
 
-  // Mis asignaciones: tarjetas asignadas al usuario y no terminadas
-  const myAssignments = activeCards
-    .filter(c => (c.assignees || []).includes(currentUser?.id) && !doneIds.has(c.columnId))
-    .sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999'));
+  // Mis asignaciones: TODAS las tarjetas asignadas al usuario; las pendientes primero y las ya terminadas después
+  const mine = activeCards.filter(c => (c.assignees || []).includes(currentUser?.id));
+  const myPending = sortCards(mine.filter(c => !doneIds.has(c.columnId)), assignSort);
+  const myDone = sortCards(mine.filter(c => doneIds.has(c.columnId)), assignSort);
+  const myAssignments = [...myPending, ...myDone];
 
   // Menciones (más recientes primero)
   const mentions = notifications
@@ -98,15 +102,22 @@ export default function DashboardOverview() {
         <section className="dashboard-section dashboard-section--activity">
           <div className="dashboard-section__header">
             <h2 className="dashboard-section__title">Mis asignaciones</h2>
-            <span className="dashboard-section__count">{myAssignments.length}</span>
+            <span className="dashboard-section__count" title="Pendientes / total">{myPending.length}/{myAssignments.length}</span>
+          </div>
+          <div className="assignment-sort">
+            <label>Ordenar por&nbsp;
+              <select value={assignSort} onChange={(e) => setAssignSort(e.target.value)}>
+                {SORT_OPTIONS.filter((o) => o.id !== 'manual').map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+              </select>
+            </label>
           </div>
           <div className="assignment-list">
-            {myAssignments.length === 0 && <p className="dashboard-empty">No tienes tarjetas asignadas pendientes.</p>}
+            {myAssignments.length === 0 && <p className="dashboard-empty">No tienes tarjetas asignadas.</p>}
             {myAssignments.map((card) => (
-              <button key={card.id} className="assignment-item" onClick={() => openCard(card.id)}>
+              <button key={card.id} className={`assignment-item ${doneIds.has(card.columnId) ? 'assignment-item--done' : ''}`} onClick={() => openCard(card.id)}>
                 <span className="assignment-item__title">{card.title}</span>
                 <span className="assignment-item__meta">
-                  {columns.find(c => c.id === card.columnId)?.name || '—'}
+                  {doneIds.has(card.columnId) ? '✓ ' : ''}{columns.find(c => c.id === card.columnId)?.name || '—'}
                   {card.priority ? ` · ${PRIORITY_LABEL[card.priority] || card.priority}` : ''}
                   {card.dueDate ? ` · vence ${new Date(card.dueDate).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}` : ''}
                 </span>

@@ -27,6 +27,9 @@ try {
   await page.waitForSelector('[aria-label="Notificaciones"]', { timeout: 15000 });
   if (await page.locator('text=Entendido').count()) await page.click('text=Entendido');
 
+  check('el Dashboard es la pantalla principal', (await page.locator('.dashboard-overview').count()) > 0);
+  await page.click('.sidebar__nav-item:has-text("Proyectos")');
+  await page.waitForSelector('.kanban-column');
   check('el tablero carga con columnas', (await page.locator('.kanban-column').count()) > 5);
   await page.locator('[aria-label^="Agregar tarjeta a"]').first().click();
   await page.fill('#card-title', 'Tarjeta de humo');

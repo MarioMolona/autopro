@@ -321,3 +321,7 @@
 .mention-item--seen .mention-item__title,
 .mention-item--seen .mention-item__snippet,
 .mention-item--seen .mention-item__date { color: #9aa0aa; font-weight: 400; }
+
+.assignment-sort { font-size: 12px; color: var(--color-text-secondary); margin: 0 0 8px; }
+.assignment-sort select { padding: 4px 8px; border: 1px solid var(--color-border-light); border-radius: 6px; background: var(--color-neutral-0); color: var(--color-text-primary); font-size: 12px; }
+.assignment-item--done { opacity: .6; }

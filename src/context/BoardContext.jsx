@@ -1,3 +1,4 @@
+import { sortCards } from '../utils/sortCards';
 import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
 import { supabase } from '../utils/supabase';
 import { safeFileName } from '../utils/fileRules';
@@ -29,6 +30,8 @@ export function BoardProvider({ children }) {
   const [selectedCard, setSelectedCard] = useState(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [subtasks, setSubtasks] = useState([]);
+  const [sortBy, setSortByState] = useState(() => { try { return localStorage.getItem('autopro_sort') || 'due'; } catch { return 'due'; } });
+  const setSortBy = (v) => { setSortByState(v); try { localStorage.setItem('autopro_sort', v); } catch { /* sin almacenamiento */ } };
   const [filters, setFilters] = useState({ assignee: '', priority: '', label: '', dueFrom: '', dueTo: '' });
   const [loading, setLoading] = useState(true);
   const [highlightedCommentId, setHighlightedCommentId] = useState(null);
@@ -608,9 +611,7 @@ export function BoardProvider({ children }) {
 
   const getColumnsWithCards = useCallback(() => {
     return columns.map((column) => {
-      let columnCards = cards
-        .filter((card) => card.columnId === column.id && !card.archived)
-        .sort((a, b) => a.position - b.position);
+      let columnCards = sortCards(cards.filter((card) => card.columnId === column.id && !card.archived), sortBy);
 
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
@@ -631,7 +632,7 @@ export function BoardProvider({ children }) {
         cards: columnCards,
       };
     });
-  }, [columns, cards, labels, searchQuery, filters]);
+  }, [columns, cards, labels, searchQuery, filters, sortBy]);
 
   const value = useMemo(
     () => ({
@@ -666,6 +667,8 @@ export function BoardProvider({ children }) {
       reorderSubtasks,
       filters,
       setFilters,
+      sortBy,
+      setSortBy,
       isColumnDone,
       duplicateColumn,
       duplicateCard,
@@ -704,6 +707,7 @@ export function BoardProvider({ children }) {
       addSubtask,
       toggleSubtask,
       deleteSubtask,
+      sortBy,
       filters,
       duplicateColumn,
       moveColumn,

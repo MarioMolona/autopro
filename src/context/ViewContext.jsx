@@ -11,7 +11,7 @@ export function useView() {
 }
 
 export function ViewProvider({ children }) {
-  const [activeView, setActiveView] = useState('projects'); // 'dashboard' or 'projects'
+  const [activeView, setActiveView] = useState('dashboard'); // el Dashboard es la pantalla principal
 
   return (
     <ViewContext.Provider value={{ activeView, setActiveView }}>

@@ -31,7 +31,7 @@
   .kanban-chips__chip span { color: var(--color-text-secondary); margin-left: 4px; }
   .app-layout__content:has(.kanban-chips) { display: flex; flex-direction: column; }
   .kanban-board { scroll-snap-type: x mandatory; scroll-padding: 0 12px; gap: 24px; padding: 12px; flex: 1; min-height: 0; height: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; }
-  .kanban-column { flex: 0 0 calc(100vw - 24px); min-width: calc(100vw - 24px); max-width: calc(100vw - 24px); width: calc(100vw - 24px); scroll-snap-align: start; max-height: 100%; }
+  .kanban-column { flex: 0 0 calc(100vw - 24px); min-width: calc(100vw - 24px); max-width: calc(100vw - 24px); width: calc(100vw - 24px); scroll-snap-align: start; scroll-snap-stop: always; max-height: 100%; }
   .kanban-board > button, .kanban-board > form { flex: 0 0 calc(100vw - 24px) !important; }
   .kanban-column__header { cursor: default; }
   .kanban-board--dragging { scroll-snap-type: none; }

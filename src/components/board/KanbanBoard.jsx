@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from 'react';
+import { useState, useCallback, useRef, useEffect } from 'react';
 import useIsMobile from '../../hooks/useIsMobile';
 import {
   DndContext,
@@ -77,20 +77,35 @@ export default function KanbanBoard() {
 
   const columnsWithCards = getColumnsWithCards();
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: { distance: 8 },
-    }),
-    // Celular: mantener presionada la tarjeta ~0.3 s para arrastrarla
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 300, tolerance: 8 },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
+  // PC: mouse (arrastrar al mover 8 px) + teclado.
+  // Celular: SOLO táctil con mantener presionado ~0.35 s (como mover una app en la pantalla de inicio);
+  // así deslizar con el dedo sobre una tarjeta desplaza el tablero y no la mueve.
+  const desktopSensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
+  const touchSensors = useSensors(
+    useSensor(TouchSensor, { activationConstraint: { delay: 350, tolerance: 10 } }),
+  );
+  const activeSensors = isViewer ? [] : (isMobile ? touchSensors : desktopSensors);
 
-    const activeSensors = isViewer ? [] : sensors;
+  // Celular: al arrastrar una tarjeta cerca del borde izquierdo/derecho, salta a la columna anterior/siguiente
+  useEffect(() => {
+    if (!isMobile || !activeCard) return undefined;
+    let x = null;
+    const onMove = (e) => { x = e.touches?.[0]?.clientX ?? null; };
+    window.addEventListener('touchmove', onMove, { passive: true });
+    const EDGE = 56;
+    const timer = setInterval(() => {
+      const board = boardRef.current;
+      if (!board || x === null) return;
+      const col = board.querySelector('.kanban-column');
+      const step = col ? col.offsetWidth + 24 : board.clientWidth;
+      if (x < EDGE) board.scrollBy({ left: -step, behavior: 'smooth' });
+      else if (x > window.innerWidth - EDGE) board.scrollBy({ left: step, behavior: 'smooth' });
+    }, 900);
+    return () => { window.removeEventListener('touchmove', onMove); clearInterval(timer); };
+  }, [isMobile, activeCard]);
 
   const handleDragStart = useCallback((event) => {
     if (isViewer) return;
@@ -159,6 +174,7 @@ export default function KanbanBoard() {
     <>
       <DndContext
         sensors={activeSensors}
+        autoScroll={!isMobile}
         collisionDetection={closestCorners}
         onDragStart={handleDragStart}
         onDragOver={handleDragOver}

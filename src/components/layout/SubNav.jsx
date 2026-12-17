@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import { Search, SlidersHorizontal, ArrowDownUp, X } from 'lucide-react';
+import { SORT_OPTIONS } from '../../utils/sortCards';
 import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
 import './SubNav.css';
@@ -16,14 +17,19 @@ const PRIORITIES = [
  * y filtros por responsable, prioridad, etiqueta y fecha límite.
  */
 export default function SubNav() {
-  const { setSearchQuery, filters, setFilters, labels } = useBoard();
+  const { setSearchQuery, filters, setFilters, labels, sortBy, setSortBy } = useBoard();
   const { allUsers, currentUser } = useAuth();
   const [inputValue, setInputValue] = useState('');
   const [open, setOpen] = useState(false);
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef(null);
   const ref = useRef(null);
 
   useEffect(() => {
-    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const close = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+      if (sortRef.current && !sortRef.current.contains(e.target)) setSortOpen(false);
+    };
     document.addEventListener('mousedown', close);
     return () => document.removeEventListener('mousedown', close);
   }, []);
@@ -44,6 +50,22 @@ export default function SubNav() {
             value={inputValue}
             onChange={(e) => { setInputValue(e.target.value); setSearchQuery(e.target.value); }}
           />
+        </div>
+
+        <div className="sub-nav__filters" ref={sortRef}>
+          <button type="button" className="sub-nav__filter-btn" onClick={() => setSortOpen(!sortOpen)} aria-label="Ordenar por">
+            <ArrowDownUp size={16} />
+            {SORT_OPTIONS.find((o) => o.id === sortBy)?.label || 'Ordenar'}
+          </button>
+          {sortOpen && (
+            <div className="sub-nav__filter-panel sub-nav__sort-panel">
+              {SORT_OPTIONS.map((o) => (
+                <button key={o.id} type="button" className="sub-nav__mine" onClick={() => { setSortBy(o.id); setSortOpen(false); }}>
+                  {sortBy === o.id ? '✓ ' : ''}{o.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="sub-nav__filters" ref={ref}>
