@@ -53,7 +53,7 @@ try {
     await page.waitForSelector(selector, { timeout: 8000 }).then(() => check(label, true)).catch(() => check(label, false));
   }
   await page.click('.sidebar__help-btn');
-  check('el panel desplegable de Reportes abre (admin)', (await page.locator('.rp__tabs button').count()) === 3);
+  check('el panel desplegable de Reportes abre (admin)', (await page.locator('.sidebar .rp__tabs button').count()) === 3);
   check('sin errores de JavaScript', errors.length === 0);
   if (errors.length) console.log(errors.slice(0, 3));
   await browser.close();
