@@ -5,6 +5,9 @@ import { useAuth } from '../../context/AuthContext';
 import Modal from '../ui/Modal';
 import Badge from '../ui/Badge';
 import Avatar from '../ui/Avatar';
+import MentionTextarea from './MentionTextarea';
+import { mentionedUsers } from '../../utils/mentions';
+import { queueMention } from '../../utils/mentionQueue';
 import './CreateCardModal.css';
 
 const PRIORITY_OPTIONS = [
@@ -29,6 +32,9 @@ export default function CreateCardModal({ columnId, onClose }) {
   const [selectedAssignees, setSelectedAssignees] = useState([currentUser.id]);
   const [selectedLabels, setSelectedLabels] = useState([]);
   const [templateId, setTemplateId] = useState('');
+  const [subtaskList, setSubtaskList] = useState([]);
+  const [newSubtask, setNewSubtask] = useState('');
+  const [errors, setErrors] = useState([]);
 
   const column = columns.find((c) => c.id === columnId);
 
@@ -37,7 +43,8 @@ export default function CreateCardModal({ columnId, onClose }) {
   const applyTemplate = (id) => {
     const t = CARD_TEMPLATES.find((x) => x.id === id);
     setTemplateId(id);
-    if (!t) { setDescription(''); return; }
+    if (!t) { setDescription(''); setSubtaskList([]); return; }
+    setSubtaskList([...t.subtasks]);
     setDescription(t.description);
     setPriority(t.priority);
     setSelectedLabels(
@@ -57,21 +64,42 @@ export default function CreateCardModal({ columnId, onClose }) {
     );
   };
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!title.trim()) return;
+  const addSubtaskToList = () => {
+    const t = newSubtask.trim();
+    if (!t) return;
+    setSubtaskList((l) => [...l, t]);
+    setNewSubtask('');
+  };
 
-    addCard(columnId, {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    // Si dejaron una subtarea escrita sin presionar Enter, se incluye
+    const pendingSub = newSubtask.trim();
+    const subs = pendingSub ? [...subtaskList, pendingSub] : subtaskList;
+    const missing = [];
+    if (!title.trim()) missing.push('el título');
+    if (!description.trim()) missing.push('la descripción');
+    if (!priority) missing.push('la prioridad');
+    if (!selectedAssignees.length) missing.push('al menos una persona asignada');
+    if (!dueDate) missing.push('la fecha límite');
+    if (missing.length) { setErrors(missing); return; }
+
+    const created = await addCard(columnId, {
       title: title.trim(),
       description: description.trim(),
       priority,
-      dueDate: dueDate || null,
+      dueDate,
       createdBy: currentUser.id,
       assignees: selectedAssignees,
       labels: selectedLabels,
-      subtasks: template ? template.subtasks : [],
+      subtasks: subs,
     });
-
+    // Menciones en la descripción: se avisan 2 minutos después de cerrar la tarjeta
+    if (created?.id) {
+      mentionedUsers(description, allUsers).forEach((u) => {
+        if (u.id !== currentUser.id) queueMention({ userId: u.id, cardId: created.id, area: 'description', refId: '' });
+      });
+    }
     onClose();
   };
 
@@ -94,7 +122,7 @@ export default function CreateCardModal({ columnId, onClose }) {
             ))}
           </div>
           {template && <p className="create-card-form__hint" style={{ fontSize: 12, color: 'var(--color-text-secondary)', margin: '6px 0 0' }}>
-            Incluye {template.subtasks.length} subtareas que podrás editar después.
+            Incluye {template.subtasks.length} subtareas que puedes editar aquí abajo.
           </p>}
         </div>
 
@@ -118,14 +146,14 @@ export default function CreateCardModal({ columnId, onClose }) {
         {/* Description */}
         <div className="create-card-form__field">
           <label className="create-card-form__label" htmlFor="card-description">
-            Descripción
+            Descripción *
           </label>
-          <textarea
+          <MentionTextarea
             id="card-description"
             className="create-card-form__textarea"
             placeholder="Describe el contenido de la tarjeta..."
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={setDescription}
             rows={3}
           />
         </div>
@@ -134,7 +162,7 @@ export default function CreateCardModal({ columnId, onClose }) {
         <div className="create-card-form__row">
           <div className="create-card-form__field">
             <label className="create-card-form__label" htmlFor="card-priority">
-              Prioridad
+              Prioridad *
             </label>
             <select
               id="card-priority"
@@ -152,7 +180,7 @@ export default function CreateCardModal({ columnId, onClose }) {
 
           <div className="create-card-form__field">
             <label className="create-card-form__label" htmlFor="card-due-date">
-              Fecha límite
+              Fecha límite *
             </label>
             <input
               id="card-due-date"
@@ -166,7 +194,7 @@ export default function CreateCardModal({ columnId, onClose }) {
 
         {/* Assignees */}
         <div className="create-card-form__field">
-          <label className="create-card-form__label">Asignar a</label>
+          <label className="create-card-form__label">Asignar a * <small style={{ fontWeight: 400 }}>(mínimo una persona)</small></label>
           <div className="create-card-form__chips">
             {allUsers.filter((u) => u.isActive).map((user) => (
               <button
@@ -180,6 +208,22 @@ export default function CreateCardModal({ columnId, onClose }) {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Subtareas */}
+        <div className="create-card-form__field">
+          <label className="create-card-form__label">Subtareas <small style={{ fontWeight: 400 }}>(opcional)</small></label>
+          {subtaskList.map((t, i) => (
+            <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+              <input type="text" className="create-card-form__input" value={t} maxLength={200}
+                onChange={(e) => setSubtaskList((l) => l.map((x, j) => (j === i ? e.target.value : x)))} />
+              <button type="button" aria-label="Quitar subtarea" onClick={() => setSubtaskList((l) => l.filter((_, j) => j !== i))}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-tertiary)', fontSize: 18 }}>×</button>
+            </div>
+          ))}
+          <input type="text" className="create-card-form__input" placeholder="Añadir una subtarea y presionar Enter" value={newSubtask}
+            onChange={(e) => setNewSubtask(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubtaskToList(); } }} />
         </div>
 
         {/* Labels */}
@@ -199,6 +243,12 @@ export default function CreateCardModal({ columnId, onClose }) {
           </div>
         </div>
 
+        {errors.length > 0 && (
+          <p role="alert" style={{ color: 'var(--color-danger)', fontSize: 13, margin: 0 }}>
+            Falta completar: {errors.join(', ')}.
+          </p>
+        )}
+
         {/* Actions */}
         <div className="create-card-form__actions">
           <button
@@ -211,7 +261,6 @@ export default function CreateCardModal({ columnId, onClose }) {
           <button
             type="submit"
             className="create-card-form__submit"
-            disabled={!title.trim()}
           >
             Crear tarjeta
           </button>

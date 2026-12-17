@@ -114,3 +114,12 @@ img {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Resplandor discreto cuando entras desde una notificación de mención */
+@keyframes mention-glow {
+  0%   { box-shadow: 0 0 0 0 rgba(74, 144, 217, 0); }
+  20%  { box-shadow: 0 0 0 3px rgba(74, 144, 217, .75), 0 0 14px 4px rgba(74, 144, 217, .35); }
+  80%  { box-shadow: 0 0 0 3px rgba(74, 144, 217, .75), 0 0 14px 4px rgba(74, 144, 217, .35); }
+  100% { box-shadow: 0 0 0 0 rgba(74, 144, 217, 0); }
+}
+.mention-flash { animation: mention-glow 3.5s ease-out; border-radius: 8px; }

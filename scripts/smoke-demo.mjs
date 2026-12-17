@@ -33,6 +33,8 @@ try {
   check('el tablero carga con columnas', (await page.locator('.kanban-column').count()) > 5);
   await page.locator('[aria-label^="Agregar tarjeta a"]').first().click();
   await page.fill('#card-title', 'Tarjeta de humo');
+  await page.fill('#card-description', 'Descripción de humo');
+  await page.fill('#card-due-date', '2026-12-31');
   await page.click('.create-card-form button[type=submit]');
   check('se crea una tarjeta', (await page.locator('text=Tarjeta de humo').count()) > 0);
   await page.locator('.kanban-card:has-text("Tarjeta de humo")').first().click();

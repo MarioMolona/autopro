@@ -401,3 +401,4 @@
 .card-detail__description--editable { cursor: text; }
 .linkified { color: var(--color-primary-500); text-decoration: underline; word-break: break-all; }
 .card-detail__edit-link { background: none; border: none; color: var(--color-text-tertiary); font-size: 12px; cursor: pointer; padding: 4px 0; }
+.card-detail__required { background: var(--color-danger-bg); color: var(--color-danger); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin: 0 0 12px; }

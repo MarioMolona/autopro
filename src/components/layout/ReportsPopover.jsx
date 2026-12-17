@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../utils/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { useBoard } from '../../context/BoardContext';
 import './ReportsPopover.css';
 
 const STATUS = { pending: 'En cola', working: 'En proceso', done: 'Resuelta', failed: 'Falló' };
@@ -50,7 +51,7 @@ function ReportForm({ onDone }) {
 /** Panel del administrador: Bandeja · Redactar · Cola. */
 function AdminTabs() {
   const { allUsers } = useAuth();
-  const [tab, setTab] = useState('inbox');
+  const [tab, setTab] = useState('draft'); // pantalla inicial: Redactar
   const [reports, setReports] = useState([]);
   const [fixes, setFixes] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -188,15 +189,20 @@ function AdminTabs() {
 /** Panel desplegable "Reportar un problema" (junto al botón del menú). */
 export default function ReportsPopover({ isOpen, onClose, anchorRef }) {
   const { activeRole } = useAuth();
+  const { selectedCard } = useBoard();
   const ref = useRef(null);
+  const cardOpenRef = useRef(false);
+  cardOpenRef.current = !!selectedCard;
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const outside = (e) => {
       if (ref.current?.contains(e.target) || anchorRef?.current?.contains(e.target)) return;
+      // Abrir una tarjeta no cierra el panel: solo se oculta mientras la tarjeta está abierta
+      if (e.target.closest?.('.kanban-card, .cal-chip, .assignment-item, .mention-item, .modal-overlay, .header__notification-item')) return;
       onClose();
     };
-    const esc = (e) => { if (e.key === 'Escape') onClose(); };
+    const esc = (e) => { if (e.key === 'Escape' && !cardOpenRef.current) onClose(); };
     document.addEventListener('mousedown', outside);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', esc); };
@@ -204,7 +210,7 @@ export default function ReportsPopover({ isOpen, onClose, anchorRef }) {
 
   if (!isOpen) return null;
   return (
-    <div className="rp" ref={ref} role="dialog" aria-label="Reportar un problema">
+    <div className="rp" ref={ref} role="dialog" aria-label="Reportar un problema" style={selectedCard ? { display: 'none' } : undefined}>
       <div className="rp__head">
         <strong>Reportar un problema</strong>
         <button type="button" className="rp__x" onClick={onClose} aria-label="Cerrar">×</button>

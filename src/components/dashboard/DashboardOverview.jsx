@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { SORT_OPTIONS, sortCards } from '../../utils/sortCards';
+import { isOnline as isOnlineBase } from '../../utils/presence';
+import { mentionText } from '../../utils/mentionQueue';
 import { useAuth } from '../../context/AuthContext';
 import { useBoard, isColumnDone } from '../../context/BoardContext';
 import { useView } from '../../context/ViewContext';
@@ -27,14 +29,12 @@ function mentionSnippet(text = '', name = '') {
 /**
  * Dashboard: estadísticas, mis asignaciones, equipo y últimas menciones.
  */
-/** En línea = actividad en los últimos 5 minutos. */
-const isOnline = (u) => (u.lastSeenAt && Date.now() - new Date(u.lastSeenAt).getTime() < 5 * 60 * 1000 ? 1 : 0);
-
 export default function DashboardOverview() {
   const { currentUser, allUsers, activeUsers, notifications, markNotificationAsRead } = useAuth();
-  const { columns, cards, comments, setSelectedCard, setHighlightedCommentId } = useBoard();
+  const { columns, cards, comments, subtasks, setSelectedCard, setHighlightedCommentId, setHighlightedArea } = useBoard();
   const { setActiveView } = useView();
   const [assignSort, setAssignSort] = useState('due');
+  const isOnline = (u) => isOnlineBase(u, currentUser?.id);
 
   const activeCards = cards.filter(c => !c.archived);
   const doneIds = new Set(columns.filter(col => isColumnDone(col, columns)).map(col => col.id));
@@ -74,6 +74,9 @@ export default function DashboardOverview() {
 
   const openMention = (notif) => {
     if (!notif.isRead) markNotificationAsRead(notif.id);
+    if (notif.payload?.area === 'description' || notif.payload?.area === 'subtask') {
+      setHighlightedArea({ area: notif.payload.area, id: notif.payload.refId || '' });
+    }
     openCard(notif.payload?.cardId, notif.payload?.commentId);
   };
 
@@ -155,7 +158,11 @@ export default function DashboardOverview() {
           {mentions.length === 0 && <p className="dashboard-empty">Nadie te ha mencionado todavía.</p>}
           {mentions.map((notif) => {
             const comment = comments.find(c => String(c.id) === String(notif.payload?.commentId));
-            const snippet = mentionSnippet(comment?.content, currentUser?.fullName);
+            const area = notif.payload?.area;
+            const srcText = area === 'subtask' ? subtasks.find((t) => String(t.id) === String(notif.payload?.refId))?.title
+              : area === 'description' ? cards.find((c) => String(c.id) === String(notif.payload?.cardId))?.description
+              : comment?.content;
+            const snippet = mentionSnippet(srcText, currentUser?.fullName);
             return (
               <button
                 key={notif.id}
@@ -163,7 +170,7 @@ export default function DashboardOverview() {
                 onClick={() => openMention(notif)}
               >
                 <span className="mention-item__title">
-                  {notif.payload?.mentionedBy} te mencionó en "{notif.payload?.cardTitle}"
+                  {mentionText(notif.payload)}
                 </span>
                 {snippet && <span className="mention-item__snippet">{snippet}</span>}
                 <span className="mention-item__date">

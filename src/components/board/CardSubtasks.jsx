@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { queueMention } from '../../utils/mentionQueue';
 import { mentionedUsers, splitMentions } from '../../utils/mentions';
 import { linkify } from '../../utils/linkify';
 import MentionsList from './MentionsList';
@@ -10,12 +11,12 @@ import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
 import './CardExtras.css';
 
-function SortableSubtask({ id, disabled, done, children }) {
+function SortableSubtask({ id, disabled, done, flash, children }) {
   const { setNodeRef, attributes, listeners, transform, transition, isDragging } = useSortable({ id, disabled });
   return (
     <li ref={setNodeRef} {...attributes} {...listeners}
       style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.6 : 1, position: 'relative', zIndex: isDragging ? 5 : 'auto', touchAction: disabled ? 'auto' : 'manipulation' }}
-      className={`subtasks__item ${done ? 'subtasks__item--done' : ''} ${isDragging ? 'subtasks__item--drag' : ''}`}>
+      className={`subtasks__item ${done ? 'subtasks__item--done' : ''} ${isDragging ? 'subtasks__item--drag' : ''} ${flash ? 'mention-flash' : ''}`}>
       {children}
     </li>
   );
@@ -25,7 +26,7 @@ function SortableSubtask({ id, disabled, done, children }) {
 export default function CardSubtasks({ cardId }) {
   const { subtasks, addSubtask, toggleSubtask, deleteSubtask, updateSubtaskTitle, reorderSubtasks } = useBoard();
   const { activeRole, allUsers, activeUsers, currentUser, insertNotification } = useAuth();
-  const { cards } = useBoard();
+  const { cards, highlightedArea } = useBoard();
   const [editingId, setEditingId] = useState(null);
   const [editText, setEditText] = useState('');
   const [mention, setMention] = useState(null); // filtro actual cuando escribes @
@@ -44,7 +45,15 @@ export default function CardSubtasks({ cardId }) {
     const ids = items.map((t) => t.id);
     reorderSubtasks(cardId, arrayMove(ids, ids.indexOf(active.id), ids.indexOf(over.id)));
   };
-  const saveEdit = (id) => { updateSubtaskTitle(id, editText); setEditingId(null); };
+  const saveEdit = (id) => {
+    const old = subtasks.find((t) => t.id === id);
+    updateSubtaskTitle(id, editText);
+    const before = new Set(mentionedUsers(old?.title, allUsers).map((u) => u.id));
+    mentionedUsers(editText, allUsers).forEach((u) => {
+      if (u.id !== currentUser?.id && !before.has(u.id)) queueMention({ userId: u.id, cardId, area: 'subtask', refId: id });
+    });
+    setEditingId(null);
+  };
   const done = items.filter((t) => t.isDone).length;
   const pct = items.length ? Math.round((done / items.length) * 100) : 0;
 
@@ -54,14 +63,12 @@ export default function CardSubtasks({ cardId }) {
     if (!title) return;
     setText('');
     setMention(null);
-    await addSubtask(cardId, title);
-    const card = cards.find((c) => c.id === cardId);
-    const low = title.toLowerCase();
-    mentionedUsers(title, allUsers).forEach((u) => {
-      if (u.id !== currentUser?.id) {
-        insertNotification(u.id, 'mention', { cardTitle: card?.title || '', mentionedBy: currentUser.fullName, cardId });
-      }
-    });
+    const created = await addSubtask(cardId, title);
+    if (created?.id) {
+      mentionedUsers(title, allUsers).forEach((u) => {
+        if (u.id !== currentUser?.id) queueMention({ userId: u.id, cardId, area: 'subtask', refId: created.id });
+      });
+    }
   };
 
   const onChangeText = (e) => {
@@ -95,7 +102,7 @@ export default function CardSubtasks({ cardId }) {
         <SortableContext items={items.map((t) => t.id)} strategy={verticalListSortingStrategy}>
           <ul className="subtasks__list">
             {items.map((t) => (
-              <SortableSubtask key={t.id} id={t.id} disabled={!canEdit || editingId === t.id} done={!!t.isDone}>
+              <SortableSubtask key={t.id} id={t.id} disabled={!canEdit || editingId === t.id} done={!!t.isDone} flash={highlightedArea?.area === 'subtask' && String(highlightedArea.id) === String(t.id)}>
                 {editingId === t.id ? (
                   <input className="subtasks__edit" autoFocus value={editText} maxLength={200}
                     onChange={(e) => setEditText(e.target.value)}

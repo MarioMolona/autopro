@@ -1,5 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Bell, ChevronDown, Plus, LogOut, User, Settings, Sun, Moon, Monitor } from 'lucide-react';
+import { isOnline } from '../../utils/presence';
+import { mentionText } from '../../utils/mentionQueue';
 import { getThemePref, setThemePref } from '../../utils/theme';
 import Avatar from '../ui/Avatar';
 import { useAuth } from '../../context/AuthContext';
@@ -16,7 +18,7 @@ import './Header.css';
  */
 export default function Header() {
   const { currentUser, allUsers, activeUsers, logout, notifications, markNotificationAsRead, markAllNotificationsAsRead, activeRole } = useAuth();
-  const { setSelectedCard, cards, setHighlightedCommentId } = useBoard();
+  const { setSelectedCard, cards, setHighlightedCommentId, setHighlightedArea } = useBoard();
   const { setActiveView } = useView();
   const [isUserDropdownOpen, setIsUserDropdownOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -30,7 +32,10 @@ export default function Header() {
   const userMenuRef = useRef(null);
   const notificationRef = useRef(null);
 
-  const team = activeUsers.slice(0, 4);
+  // Solo quienes están en línea (se actualiza cada minuto)
+  const [, setTick] = useState(0);
+  useEffect(() => { const t = setInterval(() => setTick((n) => n + 1), 60000); return () => clearInterval(t); }, []);
+  const team = activeUsers.filter((u) => isOnline(u, currentUser?.id)).slice(0, 6);
   const sortedNotifications = notifications.slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
   const unreadCount = sortedNotifications.filter(n => !n.isRead).length;
 
@@ -130,6 +135,9 @@ export default function Header() {
                               if (notification.payload?.commentId) {
                                 setHighlightedCommentId(notification.payload.commentId);
                               }
+                              if (notification.payload?.area === 'description' || notification.payload?.area === 'subtask') {
+                                setHighlightedArea({ area: notification.payload.area, id: notification.payload.refId || '' });
+                              }
                               setSelectedCard(card);
                             }
                           }
@@ -139,7 +147,7 @@ export default function Header() {
                         <div className="header__notification-info">
                           <p className="header__notification-text">
                             {notification.type === 'mention'
-                              ? `${notification.payload?.mentionedBy} te mencionó en "${notification.payload?.cardTitle}"`
+                              ? mentionText(notification.payload)
                               : notification.type === 'assignment'
                               ? `${notification.payload?.assignedBy || 'Alguien'} te asignó la tarjeta "${notification.payload?.cardTitle}"`
                               : notification.type === 'card_moved'

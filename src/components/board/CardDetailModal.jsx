@@ -5,6 +5,9 @@ import Badge from '../ui/Badge';
 import Avatar from '../ui/Avatar';
 import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
+import MentionTextarea from './MentionTextarea';
+import { queueMention } from '../../utils/mentionQueue';
+import { getCaretCoordinates } from '../../utils/caret';
 import { mentionedUsers, splitMentions } from '../../utils/mentions';
 import { linkify } from '../../utils/linkify';
 import MentionsList from './MentionsList';
@@ -22,50 +25,6 @@ const PRIORITY_CONFIG = {
   low: { label: 'Baja', color: 'var(--color-priority-low)' },
 };
 
-/**
- * Helper to get the approximate coordinates of the caret in a textarea.
- */
-const getCaretCoordinates = (element, position) => {
-  const { scrollLeft, scrollTop } = element;
-  
-  // Create a temporary span to measure text width
-  const div = document.createElement('div');
-  const style = window.getComputedStyle(element);
-  
-  // Clone all relevant styles
-  [
-    'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing',
-    'textTransform', 'wordSpacing', 'textIndent', 'whiteSpace', 'wordBreak',
-    'paddingLeft', 'paddingTop', 'paddingRight', 'paddingBottom',
-    'marginLeft', 'marginTop', 'marginRight', 'marginBottom',
-    'borderLeftWidth', 'borderTopWidth', 'borderRightWidth', 'borderBottomWidth',
-    'lineHeight', 'width'
-  ].forEach(prop => {
-    div.style[prop] = style[prop];
-  });
-
-  div.style.position = 'absolute';
-  div.style.visibility = 'hidden';
-  div.style.whiteSpace = 'pre-wrap';
-  div.style.wordWrap = 'break-word';
-  div.style.overflow = 'hidden';
-
-  const textBefore = element.value.substring(0, position);
-  div.textContent = textBefore;
-  
-  const span = document.createElement('span');
-  span.textContent = element.value.substring(position) || '.';
-  div.appendChild(span);
-  
-  document.body.appendChild(div);
-  const { offsetLeft, offsetTop } = span;
-  document.body.removeChild(div);
-  
-  return {
-    left: offsetLeft - scrollLeft,
-    top: offsetTop - scrollTop
-  };
-};
 
 /**
  * Modal showing full card details: description, assignees, labels,
@@ -88,6 +47,8 @@ export default function CardDetailModal({ card, onClose }) {
     addMemberToCard,
     removeMemberFromCard,
     highlightedCommentId,
+    highlightedArea,
+    setHighlightedArea,
     setHighlightedCommentId
   } = useBoard();
   
@@ -105,6 +66,8 @@ export default function CardDetailModal({ card, onClose }) {
   const [title, setTitle] = useState(card.title);
   const [description, setDescription] = useState(card.description);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
+  const [requiredMsg, setRequiredMsg] = useState('');
+  const requireField = (msg) => { setRequiredMsg(msg); setTimeout(() => setRequiredMsg(''), 4000); };
   const [columnId, setColumnId] = useState(card.columnId);
   const [editingCommentId, setEditingCommentId] = useState(null);
   const [editCommentText, setEditCommentText] = useState('');
@@ -138,7 +101,7 @@ export default function CardDetailModal({ card, onClose }) {
     const before = new Set(mentionedUsers(comment.content, allUsers).map((u) => u.id));
     mentionedUsers(editCommentText, allUsers).forEach((u) => {
       if (u.id !== currentUser.id && !before.has(u.id)) {
-        insertNotification(u.id, 'mention', { cardTitle: card.title, mentionedBy: currentUser.fullName, cardId: card.id, commentId: comment.id });
+        queueMention({ userId: u.id, cardId: card.id, area: 'comment', refId: comment.id });
       }
     });
     setEditingCommentId(null);
@@ -156,6 +119,13 @@ export default function CardDetailModal({ card, onClose }) {
   const fileInputRef = useRef(null);
 
 
+
+  useEffect(() => {
+    if (highlightedArea) {
+      const timer = setTimeout(() => setHighlightedArea(null), 3500);
+      return () => clearTimeout(timer);
+    }
+  }, [highlightedArea, setHighlightedArea]);
 
   useEffect(() => {
     if (highlightedCommentId) {
@@ -313,15 +283,10 @@ export default function CardDetailModal({ card, onClose }) {
       setIsUploading(false);
     }
 
-    // Notify mentioned users
+    // Avisar a quienes se mencionan: se envía 2 min después de cerrar la tarjeta
     mentionedUsers(commentText, allUsers).forEach((mentionedUser) => {
       if (mentionedUser.id !== currentUser.id) {
-        insertNotification(mentionedUser.id, 'mention', {
-          cardTitle: card.title,
-          mentionedBy: currentUser.fullName,
-          cardId: card.id,
-          commentId: commentData.id
-        });
+        queueMention({ userId: mentionedUser.id, cardId: card.id, area: 'comment', refId: commentData.id });
       }
     });
   };
@@ -338,6 +303,7 @@ export default function CardDetailModal({ card, onClose }) {
   };
 
   const handleDueDateChange = (e) => {
+    if (!e.target.value) { requireField('La fecha límite es obligatoria.'); return; }
     updateCard(currentCard.id, { dueDate: e.target.value });
   };
 
@@ -350,6 +316,7 @@ export default function CardDetailModal({ card, onClose }) {
     const newAssignees = currentAssignees.includes(userId)
       ? currentAssignees.filter(id => id !== userId)
       : [...currentAssignees, userId];
+    if (!newAssignees.length) { requireField('La tarjeta necesita al menos una persona asignada.'); return; }
     updateCard(currentCard.id, { assignees: newAssignees });
   };
 
@@ -366,6 +333,7 @@ export default function CardDetailModal({ card, onClose }) {
   };
 
   const handleTitleSave = () => {
+    if (!title.trim()) { requireField('El título es obligatorio.'); setTitle(currentCard.title); setIsEditingTitle(false); return; }
     if (title.trim() !== currentCard.title) {
       updateCard(currentCard.id, { title: title.trim() });
     }
@@ -373,8 +341,14 @@ export default function CardDetailModal({ card, onClose }) {
   };
 
   const handleDescriptionSave = () => {
+    if (!description.trim()) { requireField('La descripción es obligatoria.'); setDescription(currentCard.description || ''); return; }
     if (description.trim() !== currentCard.description) {
       updateCard(currentCard.id, { description: description.trim() });
+      // Menciones nuevas en la descripción: se avisan 2 min después de cerrar la tarjeta
+      const before = new Set(mentionedUsers(currentCard.description, allUsers).map((u) => u.id));
+      mentionedUsers(description, allUsers).forEach((u) => {
+        if (u.id !== currentUser.id && !before.has(u.id)) queueMention({ userId: u.id, cardId: currentCard.id, area: 'description', refId: '' });
+      });
     }
   };
 
@@ -462,18 +436,19 @@ export default function CardDetailModal({ card, onClose }) {
             </h2>
           )}
 
+          {requiredMsg && <p role="alert" className="card-detail__required">{requiredMsg}</p>}
           {/* Description */}
-          <section className="card-detail__section">
+          <section className={`card-detail__section ${highlightedArea?.area === 'description' ? 'mention-flash' : ''}`}>
             <h3 className="card-detail__section-title">Descripción</h3>
             {canEdit ? (
               isEditingDescription || !description ? (
-                <textarea
+                <MentionTextarea
                   className="card-detail__textarea"
-                  placeholder="Añade una descripción más detallada..."
+                  placeholder="Descripción (obligatoria). Usa @nombre para mencionar"
                   rows={4}
                   value={description}
                   autoFocus={isEditingDescription}
-                  onChange={(e) => setDescription(e.target.value)}
+                  onChange={setDescription}
                   onBlur={() => { handleDescriptionSave(); setIsEditingDescription(false); }}
                 />
               ) : (

@@ -35,6 +35,7 @@ export function BoardProvider({ children }) {
   const [filters, setFilters] = useState({ assignee: '', priority: '', label: '', dueFrom: '', dueTo: '' });
   const [loading, setLoading] = useState(true);
   const [highlightedCommentId, setHighlightedCommentId] = useState(null);
+  const [highlightedArea, setHighlightedArea] = useState(null); // { area: 'description'|'subtask', id }
 
   const fetchBoardData = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -470,6 +471,7 @@ export function BoardProvider({ children }) {
     const next = [...subtasks, data];
     setSubtasks(next);
     syncCardCounts(cardId, next);
+    return data;
   }, [subtasks]);
 
   const toggleSubtask = useCallback(async (subtaskId) => {
@@ -675,6 +677,8 @@ export function BoardProvider({ children }) {
       moveColumn,
       getColumnsWithCards,
       highlightedCommentId,
+      highlightedArea,
+      setHighlightedArea,
       setHighlightedCommentId,
       comments,
       loading,
@@ -712,6 +716,7 @@ export function BoardProvider({ children }) {
       duplicateColumn,
       moveColumn,
       getColumnsWithCards,
+      highlightedArea,
       highlightedCommentId,
       setHighlightedCommentId,
       comments,

@@ -17,7 +17,10 @@ function buildMessage(n: { type: string; payload: Record<string, string> | null 
   const p = n.payload ?? {};
   const url = "/";
   switch (n.type) {
-    case "mention": return { title: "Te mencionaron", body: `${p.mentionedBy ?? "Alguien"} en "${p.cardTitle ?? "una tarjeta"}"`, url };
+    case "mention": {
+      const where = ({ description: "una descripción", subtask: "una subtarea", comment: "un comentario" } as Record<string, string>)[p.area ?? ""];
+      return { title: "Te mencionaron", body: `${p.mentionedBy ?? "Alguien"} te mencionó en ${where ? where + " de " : ""}"${p.cardTitle ?? "una tarjeta"}"`, url };
+    }
     case "assignment": return { title: "Nueva tarjeta asignada", body: `${p.assignedBy ?? "Alguien"} te asignó "${p.cardTitle ?? "una tarjeta"}"`, url };
     case "card_moved": return { title: "Tarjeta en movimiento", body: `"${p.cardTitle ?? "Una tarjeta"}" pasó a "${p.columnName ?? "otra columna"}"`, url };
     case "security": return { title: "Alerta de seguridad", body: p.message ?? "Revisa AutoPro", url };

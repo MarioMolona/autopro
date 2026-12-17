@@ -21,3 +21,10 @@ Cosas que quedaron con duda o que hay que decidir. Mario las revisa y se resuelv
 ## 4. Móvil: deslizamiento del tablero (17 dic 2026)
 - Se implementó: mantener presionada una tarjeta ~0.35 s para moverla; al acercarla al borde izquierdo/derecho salta a la columna anterior/siguiente; el deslizamiento avanza una columna por vez; la barra de columnas de arriba se desliza libremente.
 - Pendiente de probar en un celular real y ajustar tiempos (retardo de 0.35 s, zona de borde de 56 px, salto cada 0.9 s).
+
+## 5. Avisos de mención con retraso de 2 minutos (17 dic 2026)
+- Implementado: los avisos de mención (descripción, subtarea o comentario) se envían **2 minutos después de cerrar la tarjeta**. Si la tarjeta se vuelve a abrir se cancelan y se reprograman al cerrarla; si la mención se borra, no se envía.
+- Limitación: la cola vive en el navegador de quien menciona. Si cierra la app antes de los 2 minutos, el aviso se envía la próxima vez que la abra. A decidir si se quiere que el servidor lo haga aunque cierre la app (requiere una tarea programada en Supabase, que gasta más disco).
+
+## 6. Campos obligatorios (17 dic 2026)
+- Título, descripción, prioridad, al menos una persona asignada y fecha límite son obligatorios al crear y al editar (no se pueden vaciar). Las tarjetas antiguas que no los tienen se pueden seguir viendo; solo se exige al editarlas. Los colaboradores no pueden cambiar asignados desde la tarjeta (solo el administrador) — a decidir si deben poder.

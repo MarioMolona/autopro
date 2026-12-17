@@ -193,7 +193,9 @@ export default function KanbanBoard() {
           ref={boardRef}
           className={`kanban-board ${activeCard ? 'kanban-board--dragging' : ''}`} 
           onWheel={(e) => {
-            if (e.deltaY !== 0) {
+            // Con el mouse sobre una columna solo se desplaza esa columna (arriba/abajo);
+            // fuera de las columnas, la rueda mueve el tablero de lado.
+            if (e.deltaY !== 0 && !e.target.closest('.kanban-column')) {
               e.currentTarget.scrollLeft += e.deltaY;
             }
           }}

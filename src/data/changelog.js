@@ -4,9 +4,24 @@
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
  */
-export const APP_VERSION = '1.6.0';
+export const APP_VERSION = '1.7.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.7.0',
+    date: '17 de diciembre de 2026',
+    title: 'Menciones por área, campos obligatorios y más',
+    major: true,
+    items: [
+      'Ya puedes mencionar con @ también en la descripción. La notificación dice dónde te mencionaron (descripción, subtarea o comentario) y, al abrirla, esa zona se ilumina unos segundos.',
+      'Las menciones se avisan 2 minutos después de cerrar la tarjeta; si la vuelves a abrir o quitas la mención, no se envía.',
+      'Título, descripción, prioridad, asignado y fecha límite son obligatorios al crear y editar tarjetas.',
+      'Al crear una tarjeta puedes añadir subtareas.',
+      'Arriba solo aparecen las personas en línea.',
+      'Con el mouse sobre una columna solo se desplaza esa columna.',
+      'Reportar un problema: abre en «Redactar», la Bandeja muestra un círculo con el número, y el panel se oculta mientras ves una tarjeta (sin perder lo que escribías).',
+    ],
+  },
   {
     version: '1.6.0',
     date: '17 de diciembre de 2026',
