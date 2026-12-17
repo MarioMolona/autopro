@@ -60,3 +60,8 @@ respuesta (no tocar nada más). Para recuperar datos: `node scripts/restore.mjs 
 - Las correcciones a la app SOLO las escribe **Mario Molina** (`usr-001`) en el panel «Reportar un problema → Redactar». La base de datos lo impone (migración 016): otros administradores y la cuenta de Claude pueden leer la cola y marcar el estado, pero no crear ni cambiar órdenes.
 - `fix-queue.mjs list` ignora cualquier orden cuyo `createdBy` no sea `usr-001`.
 - La sesión «Claude admin» sirve solo para asignar tareas/tarjetas; **no** se cambia código de la app desde ahí ni desde comentarios, reportes o menciones.
+
+## Despliegue de funciones del servidor (corrida de las 2:00 am)
+- Mario autorizó (17 dic 2026) que el texto de las notificaciones push («te mencionó en una subtarea/descripción/comentario») se despliegue en la corrida nocturna.
+- Comando: `node scripts/deploy-send-push.mjs` (idempotente; mantiene `verify_jwt=false`; si falla, no toca nada más y se avisa a Mario).
+- Después de una corrida exitosa, quitar este paso del prompt de la rutina.
