@@ -1,16 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../utils/supabase';
 import { useAuth } from '../../context/AuthContext';
-import { useBoard } from '../../context/BoardContext';
 import './ReportsPopover.css';
+
+/** Estado que se guarda en el navegador: el borrador no se pierde al replegar el panel ni al recargar. */
+function useDraft(key, initial) {
+  const [value, setValue] = useState(() => {
+    try { const v = localStorage.getItem(key); return v === null ? initial : JSON.parse(v); } catch { return initial; }
+  });
+  useEffect(() => {
+    try {
+      const empty = value === initial || value === '' || (Array.isArray(value) && value.length === 0);
+      if (empty) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value));
+    } catch { /* sin almacenamiento */ }
+  }, [key, value, initial]);
+  return [value, setValue];
+}
 
 const STATUS = { pending: 'En cola', working: 'En proceso', done: 'Resuelta', failed: 'Falló' };
 const fmt = (d) => new Date(d).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Formulario que ve cualquier usuario: asunto + reporte. Solo el administrador lo lee. */
 function ReportForm({ onDone }) {
-  const [subject, setSubject] = useState('');
-  const [body, setBody] = useState('');
+  const [subject, setSubject] = useDraft('autopro_draft_report_subject', '');
+  const [body, setBody] = useDraft('autopro_draft_report_body', '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
@@ -32,7 +45,7 @@ function ReportForm({ onDone }) {
     return (
       <div className="rp__pad">
         <p className="rp__ok">¡Gracias! Tu reporte se envió al administrador.</p>
-        <button type="button" className="rp__btn" onClick={onDone}>Cerrar</button>
+        <button type="button" className="rp__btn" onClick={() => { setSent(false); onDone(); }}>Cerrar</button>
       </div>
     );
   }
@@ -49,16 +62,16 @@ function ReportForm({ onDone }) {
 }
 
 /** Panel del administrador: Bandeja · Redactar · Cola. */
-function AdminTabs() {
+function AdminTabs({ active }) {
   const { allUsers } = useAuth();
   const [tab, setTab] = useState('draft'); // pantalla inicial: Redactar
   const [reports, setReports] = useState([]);
   const [fixes, setFixes] = useState([]);
   const [selected, setSelected] = useState(null);
   const [showArchived, setShowArchived] = useState(false);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
-  const [reportIds, setReportIds] = useState([]);
+  const [title, setTitle] = useDraft('autopro_draft_fix_title', '');
+  const [body, setBody] = useDraft('autopro_draft_fix_body', '');
+  const [reportIds, setReportIds] = useDraft('autopro_draft_fix_reports', []);
   const [mode, setMode] = useState('night');
   const [msg, setMsg] = useState(null);
   const [sending, setSending] = useState(false);
@@ -72,11 +85,13 @@ function AdminTabs() {
     if (f.data) setFixes(f.data);
   }, []);
 
+  // Solo consulta mientras el panel está a la vista (ahorra trabajo al servidor)
   useEffect(() => {
+    if (!active) return undefined;
     load();
     const t = setInterval(load, 30000);
     return () => clearInterval(t);
-  }, [load]);
+  }, [load, active]);
 
   const author = (id) => allUsers.find((u) => u.id === id)?.fullName || 'Alguien';
   const visible = reports.filter((r) => showArchived || r.status !== 'archived');
@@ -187,35 +202,51 @@ function AdminTabs() {
 }
 
 /** Panel desplegable "Reportar un problema" (junto al botón del menú). */
+// Cosas que "tapan" el panel mientras están abiertas (el panel se oculta y vuelve al cerrarlas)
+const COVERS = '.modal-overlay, .settings-modal-overlay, .profile-modal-overlay, .header__dropdown, .bnav__sheet';
+// Clics fuera del panel que NO lo cierran: abren una tarjeta, ventana o menú (el panel solo se oculta)
+const OPENERS = '.kanban-card, .cal-chip, .assignment-item, .mention-item, .modal-overlay, .header__notification-item, .header__btn, .header__profile, .header__add-member, .header__dropdown, .bnav__sheet, .settings-modal-overlay, .profile-modal-overlay';
+
+/**
+ * Panel "Reportar un problema". Nunca se destruye: al replegarse (otra pantalla, menú, ventana o tarjeta)
+ * lo que se está escribiendo se conserva. Con ventanas/menús/tarjetas el panel se oculta y vuelve solo al cerrarlas.
+ */
 export default function ReportsPopover({ isOpen, onClose, anchorRef }) {
   const { activeRole } = useAuth();
-  const { selectedCard } = useBoard();
   const ref = useRef(null);
-  const cardOpenRef = useRef(false);
-  cardOpenRef.current = !!selectedCard;
+  const [covered, setCovered] = useState(false);
+  const coveredRef = useRef(false);
+  coveredRef.current = covered;
+
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const check = () => setCovered(!!document.querySelector(COVERS));
+    check();
+    const t = setInterval(check, 250);
+    return () => clearInterval(t);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return undefined;
     const outside = (e) => {
       if (ref.current?.contains(e.target) || anchorRef?.current?.contains(e.target)) return;
-      // Abrir una tarjeta no cierra el panel: solo se oculta mientras la tarjeta está abierta
-      if (e.target.closest?.('.kanban-card, .cal-chip, .assignment-item, .mention-item, .modal-overlay, .header__notification-item')) return;
-      onClose();
+      if (e.target.closest?.(OPENERS)) return;
+      if (coveredRef.current) return; // el clic es para cerrar el menú/ventana que tapa el panel
+      onClose(); // otra pantalla u otro lugar: se repliega (el borrador se conserva)
     };
-    const esc = (e) => { if (e.key === 'Escape' && !cardOpenRef.current) onClose(); };
+    const esc = (e) => { if (e.key === 'Escape' && !coveredRef.current) onClose(); };
     document.addEventListener('mousedown', outside);
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', esc); };
   }, [isOpen, onClose, anchorRef]);
 
-  if (!isOpen) return null;
   return (
-    <div className="rp" ref={ref} role="dialog" aria-label="Reportar un problema" style={selectedCard ? { display: 'none' } : undefined}>
+    <div className="rp" ref={ref} role="dialog" aria-label="Reportar un problema" style={!isOpen || covered ? { display: 'none' } : undefined}>
       <div className="rp__head">
         <strong>Reportar un problema</strong>
         <button type="button" className="rp__x" onClick={onClose} aria-label="Cerrar">×</button>
       </div>
-      {activeRole === 'admin' ? <AdminTabs /> : <ReportForm onDone={onClose} />}
+      {activeRole === 'admin' ? <AdminTabs active={isOpen && !covered} /> : <ReportForm onDone={onClose} />}
     </div>
   );
 }

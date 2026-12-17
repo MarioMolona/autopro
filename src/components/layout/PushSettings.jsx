@@ -4,6 +4,7 @@ import {
   checkPushSubscription, subscribeToPush, unsubscribeFromPush, testPushNotification,
   pushUnavailableReason, localTestNotification, notificationPermission,
 } from '../../utils/push';
+import { remindersEnabled, setRemindersEnabled } from '../../utils/pushReminder';
 
 const SERVICE_NAMES = {
   'fcm.googleapis.com': 'Computadora o Android',
@@ -21,6 +22,7 @@ export default function PushSettings() {
   const [msg, setMsg] = useState(null); // { ok } | { error }
   const [canInstall, setCanInstall] = useState(!!window.__installPrompt);
   const [showHelp, setShowHelp] = useState(false);
+  const [reminders, setReminders] = useState(remindersEnabled());
 
   useEffect(() => {
     checkPushSubscription().then(setIsSubscribed).catch(() => {});
@@ -94,6 +96,11 @@ export default function PushSettings() {
           <button className="settings-modal__btn" onClick={deactivate} disabled={busy}>Desactivar aquí</button>
         </div>
       )}
+
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 14, fontSize: 13, cursor: 'pointer' }}>
+        <input type="checkbox" checked={reminders} onChange={(e) => { setReminders(e.target.checked); setRemindersEnabled(e.target.checked); }} />
+        Recordarme de vez en cuando activar las notificaciones (si no las tengo activas)
+      </label>
 
       {msg?.ok && <p role="status" style={{ fontSize: 13, color: 'var(--color-success)', margin: '12px 0 0' }}>{msg.ok}</p>}
       {msg?.error && <p role="alert" style={{ fontSize: 13, color: 'var(--color-danger)', margin: '12px 0 0' }}>{msg.error}</p>}
