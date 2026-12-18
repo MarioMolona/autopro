@@ -5,6 +5,7 @@ import {
   Users,
   CalendarDays,
   Trash2,
+  Archive,
   Bug,
   ChevronLeft,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'projects', label: 'Proyectos', icon: FolderKanban },
   { id: 'calendar', label: 'Calendario', icon: CalendarDays },
+  { id: 'archive', label: 'Archivo', icon: Archive },
 ];
 const ADMIN_ITEMS = [
   { id: 'users', label: 'Usuarios', icon: Users },
@@ -97,7 +99,7 @@ export default function Sidebar() {
             <span className="sidebar__nav-label">Reportar un problema</span>
           )}
         </button>
-        <ReportsPopover isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} anchorRef={reportBtnRef} />
+        <ReportsPopover isOpen={isReportOpen} onClose={() => setIsReportOpen(false)} />
       </div>
     </aside>
   );

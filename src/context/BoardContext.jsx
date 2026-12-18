@@ -219,7 +219,7 @@ export function BoardProvider({ children }) {
         ? withoutTemp.map(c => (c.id === data.id ? { ...c, ...mine } : c))
         : prev.map(c => (c.id === tempId ? { ...c, ...mine } : c));
     });
-    return data;
+    return { ...data, createdSubtasks: created };
   }, [cards]);
 
   /** Duplica una tarjeta con TODO su contenido: descripción, prioridad, fecha, etiquetas, asignados,

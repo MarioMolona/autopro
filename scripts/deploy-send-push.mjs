@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Despliega la función "send-push" (texto de las notificaciones push) en Supabase.
 // Usa el token de la API de gestión que el proxy inyecta (no se imprime nada secreto).
+// Ejecutar con: NODE_USE_ENV_PROXY=1 node scripts/deploy-send-push.mjs  (en la nube Node necesita esa variable para usar el proxy).
 // Es idempotente: si el servidor ya tiene el código actual, no hace nada.
 import fs from 'node:fs';
 

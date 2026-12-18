@@ -47,6 +47,10 @@
   .stat-card { padding: 14px; }
   .modal-overlay { z-index: 600; padding: 0; align-items: stretch; overflow: clip; }
   .modal { position: fixed; inset: 0; width: auto !important; max-width: none !important; max-height: none; height: auto; border-radius: 0; overflow: clip; }
+  /* Novedades y avisos cortos: tarjeta centrada, no pantalla completa */
+  .modal-overlay:has(.modal--card) { padding: 16px; align-items: center; overflow: auto; }
+  .modal.modal--card { position: relative; inset: auto; width: 100% !important; max-width: 440px !important; height: auto; max-height: 85dvh; border-radius: 16px; }
+  .modal.modal--card .modal__body { padding-bottom: var(--spacing-xl); }
   .modal__body { padding-bottom: calc(120px + env(safe-area-inset-bottom)); overscroll-behavior: contain; -webkit-overflow-scrolling: touch; min-height: 0; }
   .modal__header { position: sticky; top: 0; z-index: 2; background: var(--color-neutral-0); }
   .modal__close { background: var(--color-neutral-100); border-radius: 50%; }

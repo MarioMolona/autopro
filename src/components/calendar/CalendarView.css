@@ -30,3 +30,18 @@
 .calendar__nodate-list { display: flex; gap: 6px; flex-wrap: wrap; }
 .calendar__nodate-list .cal-chip { width: auto; max-width: 240px; }
 @media (max-width: 720px) { .calendar__cell { min-height: 70px; } .cal-chip { font-size: 10px; } }
+
+/* ---- Imprimir / guardar como PDF: solo el calendario, en horizontal y con colores ---- */
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  html, body, #root { height: auto !important; overflow: visible !important; background: #fff !important; }
+  .sidebar, .header, .bnav, .sub-nav, .app-layout__banner, .rp, .modal-overlay, .calendar__nav, .calendar__legend-note, .calendar__nodate { display: none !important; }
+  .app-layout, .app-layout__main, .app-layout__content { display: block !important; height: auto !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .calendar { padding: 0 !important; }
+  .calendar__header { margin-bottom: 6px; }
+  .calendar__grid { display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; border-color: #999; }
+  .calendar__weekday, .calendar__cell--empty, .calendar__cell:not(:has(.cal-chip)) { display: block !important; }
+  .calendar__cell { min-height: 22mm; flex-direction: column !important; page-break-inside: avoid; break-inside: avoid; border-color: #bbb !important; }
+  .cal-chip { white-space: normal !important; font-size: 9px !important; padding: 2px 4px !important; min-height: 0 !important; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

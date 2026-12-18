@@ -6,6 +6,7 @@ import SubNav from './SubNav';
 import KanbanBoard from '../board/KanbanBoard';
 import CalendarView from '../calendar/CalendarView';
 import TrashPanel from '../admin/TrashPanel';
+import ArchivePanel from '../admin/ArchivePanel';
 import UsersPanel from '../admin/UsersPanel';
 import { useAuth } from '../../context/AuthContext';
 import PushReminder from './PushReminder';
@@ -42,6 +43,8 @@ export default function AppLayout() {
             <DashboardOverview />
           ) : activeView === 'calendar' ? (
             <CalendarView />
+          ) : activeView === 'archive' ? (
+            <ArchivePanel />
           ) : activeView === 'trash' && activeRole === 'admin' ? (
             <TrashPanel />
           ) : activeView === 'users' && activeRole === 'admin' ? (

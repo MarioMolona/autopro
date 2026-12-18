@@ -63,5 +63,8 @@ respuesta (no tocar nada más). Para recuperar datos: `node scripts/restore.mjs 
 
 ## Despliegue de funciones del servidor (corrida de las 2:00 am)
 - Mario autorizó (17 dic 2026) que el texto de las notificaciones push («te mencionó en una subtarea/descripción/comentario») se despliegue en la corrida nocturna.
-- Comando: `node scripts/deploy-send-push.mjs` (idempotente; mantiene `verify_jwt=false`; si falla, no toca nada más y se avisa a Mario).
+- Comando: `NODE_USE_ENV_PROXY=1 node scripts/deploy-send-push.mjs` (idempotente; mantiene `verify_jwt=false`; si falla, no toca nada más y se avisa a Mario).
 - Después de una corrida exitosa, quitar este paso del prompt de la rutina.
+
+## Archivo de finalizados
+- `scripts/maintenance.mjs` también ejecuta `scripts/archive-done.mjs`: las tarjetas con 30+ días en una columna terminada pasan a `archived=true` (no se borran). Simulación: `node scripts/archive-done.mjs --dry`.

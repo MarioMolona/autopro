@@ -70,6 +70,7 @@ export default function CalendarView() {
       <header className="calendar__header">
         <h1 className="calendar__title">{MONTHS[month]} {year}</h1>
         <div className="calendar__nav">
+          <button type="button" className="calendar__print" onClick={() => window.print()} title="Imprimir o guardar como PDF">🖨 Imprimir / PDF</button>
           <button type="button" onClick={() => setCursor(new Date(year, month - 1, 1))} aria-label="Mes anterior"><ChevronLeft size={18} /></button>
           <button type="button" className="calendar__today" onClick={() => setCursor(new Date(today.getFullYear(), today.getMonth(), 1))}>Hoy</button>
           <button type="button" onClick={() => setCursor(new Date(year, month + 1, 1))} aria-label="Mes siguiente"><ChevronRight size={18} /></button>

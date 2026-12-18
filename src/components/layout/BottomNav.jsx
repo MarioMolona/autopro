@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { LayoutDashboard, FolderKanban, CalendarDays, MoreHorizontal, Users, Trash2, Bug } from 'lucide-react';
+import { LayoutDashboard, FolderKanban, CalendarDays, MoreHorizontal, Users, Trash2, Bug, Archive } from 'lucide-react';
 import { useView } from '../../context/ViewContext';
 import { useAuth } from '../../context/AuthContext';
 import ReportsPopover from './ReportsPopover';
@@ -19,9 +19,9 @@ export default function BottomNav() {
   const [reportOpen, setReportOpen] = useState(false);
   const moreRef = useRef(null);
   const isAdmin = activeRole === 'admin';
-  const moreActive = activeView === 'users' || activeView === 'trash';
+  const moreActive = ['users', 'trash', 'archive'].includes(activeView);
 
-  const go = (id) => { setActiveView(id); setMoreOpen(false); setReportOpen(false); };
+  const go = (id) => { setActiveView(id); setMoreOpen(false); };
 
   return (
     <>
@@ -29,6 +29,7 @@ export default function BottomNav() {
         <>
           <div className="bnav__backdrop" onClick={() => setMoreOpen(false)} />
           <div className="bnav__sheet" role="menu">
+            <button type="button" className="bnav__sheet-item" onClick={() => go('archive')}><Archive size={20} /> Archivo</button>
             {isAdmin && (
               <>
                 <button type="button" className="bnav__sheet-item" onClick={() => go('users')}><Users size={20} /> Usuarios</button>
@@ -42,7 +43,7 @@ export default function BottomNav() {
           </div>
         </>
       )}
-      <ReportsPopover isOpen={reportOpen} onClose={() => setReportOpen(false)} anchorRef={moreRef} />
+      <ReportsPopover isOpen={reportOpen} onClose={() => setReportOpen(false)} />
       <nav className="bnav" aria-label="Navegación principal">
         {MAIN.map(({ id, label, icon: Icon }) => (
           <button key={id} type="button" className={`bnav__item ${activeView === id ? 'is-active' : ''}`} onClick={() => go(id)}>

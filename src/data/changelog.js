@@ -3,10 +3,25 @@
  *   1) agrega una entrada AL PRINCIPIO de CHANGELOG,
  *   2) pon `major: true` si quieres que se muestre a todos en su próximo acceso,
  *   3) sube APP_VERSION al mismo número.
+ *   4) `platform: 'mobile'` o `platform: 'web'` si el cambio solo aplica a uno; sin ese campo se muestra a todos.
  */
-export const APP_VERSION = '1.8.0';
+export const APP_VERSION = '1.9.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.9.0',
+    date: '18 de diciembre de 2026',
+    title: 'Archivo de finalizados, calendario imprimible y más',
+    major: true,
+    items: [
+      'Archivo de finalizados: las tarjetas con más de un mes en una columna terminada se guardan cada noche en la nueva pestaña «Archivo». No se borran y el administrador puede devolverlas al tablero.',
+      'Calendario: nuevo botón «Imprimir / PDF» para descargar la vista tal cual, en horizontal y lista para imprimir.',
+      'Dashboard: junto a cada persona se ve su último acceso (fecha y hora).',
+      'Reportar un problema: el panel se queda a la vista aunque cambies de pantalla, con lo que escribías.',
+      'Crear tarjeta: descripción más grande y se puede mencionar con @ también en las subtareas (al crear y al editarlas).',
+      'Las novedades ahora se muestran por plataforma (web o celular) y en el celular aparecen en un recuadro.',
+    ],
+  },
   {
     version: '1.8.0',
     date: '18 de diciembre de 2026',
@@ -19,6 +34,7 @@ export const CHANGELOG = [
   },
   {
     version: '1.7.1',
+    platform: 'mobile',
     date: '17 de diciembre de 2026',
     title: 'Barra de búsqueda en celular',
     major: false,
@@ -88,6 +104,7 @@ export const CHANGELOG = [
   },
   {
     version: '1.5.4',
+    platform: 'mobile',
     date: '16 de diciembre de 2026',
     title: 'Ventanas bien colocadas en iPhone',
     major: false,
@@ -128,6 +145,7 @@ export const CHANGELOG = [
   },
   {
     version: '1.5.0',
+    platform: 'mobile',
     date: '16 de diciembre de 2026',
     title: 'AutoPro optimizado para celular',
     major: true,

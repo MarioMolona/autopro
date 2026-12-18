@@ -204,14 +204,12 @@ function AdminTabs({ active }) {
 /** Panel desplegable "Reportar un problema" (junto al botón del menú). */
 // Cosas que "tapan" el panel mientras están abiertas (el panel se oculta y vuelve al cerrarlas)
 const COVERS = '.modal-overlay, .settings-modal-overlay, .profile-modal-overlay, .header__dropdown, .bnav__sheet';
-// Clics fuera del panel que NO lo cierran: abren una tarjeta, ventana o menú (el panel solo se oculta)
-const OPENERS = '.kanban-card, .cal-chip, .assignment-item, .mention-item, .modal-overlay, .header__notification-item, .header__btn, .header__profile, .header__add-member, .header__dropdown, .bnav__sheet, .settings-modal-overlay, .profile-modal-overlay';
 
 /**
- * Panel "Reportar un problema". Nunca se destruye: al replegarse (otra pantalla, menú, ventana o tarjeta)
- * lo que se está escribiendo se conserva. Con ventanas/menús/tarjetas el panel se oculta y vuelve solo al cerrarlas.
+ * Panel "Reportar un problema". Nunca se destruye y permanece al cambiar de pantalla. Con ventanas, menús o
+ * tarjetas abiertas se oculta un momento y vuelve solo al cerrarlas, con lo que se estaba escribiendo.
  */
-export default function ReportsPopover({ isOpen, onClose, anchorRef }) {
+export default function ReportsPopover({ isOpen, onClose }) {
   const { activeRole } = useAuth();
   const ref = useRef(null);
   const [covered, setCovered] = useState(false);
@@ -226,19 +224,14 @@ export default function ReportsPopover({ isOpen, onClose, anchorRef }) {
     return () => clearInterval(t);
   }, [isOpen]);
 
+  // El panel NO se cierra al cambiar de pantalla ni al tocar fuera: se queda a la vista para poder analizar
+  // las funciones. Solo se cierra con la × / el botón del menú / Esc (y no pierde lo escrito).
   useEffect(() => {
     if (!isOpen) return undefined;
-    const outside = (e) => {
-      if (ref.current?.contains(e.target) || anchorRef?.current?.contains(e.target)) return;
-      if (e.target.closest?.(OPENERS)) return;
-      if (coveredRef.current) return; // el clic es para cerrar el menú/ventana que tapa el panel
-      onClose(); // otra pantalla u otro lugar: se repliega (el borrador se conserva)
-    };
     const esc = (e) => { if (e.key === 'Escape' && !coveredRef.current) onClose(); };
-    document.addEventListener('mousedown', outside);
     document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', esc); };
-  }, [isOpen, onClose, anchorRef]);
+    return () => document.removeEventListener('keydown', esc);
+  }, [isOpen, onClose]);
 
   return (
     <div className="rp" ref={ref} role="dialog" aria-label="Reportar un problema" style={!isOpen || covered ? { display: 'none' } : undefined}>

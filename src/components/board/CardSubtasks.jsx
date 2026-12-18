@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { queueMention } from '../../utils/mentionQueue';
 import { mentionedUsers, splitMentions } from '../../utils/mentions';
 import { linkify } from '../../utils/linkify';
+import MentionInput from './MentionInput';
 import MentionsList from './MentionsList';
 import { DndContext, PointerSensor, TouchSensor, useSensor, useSensors, closestCenter } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy, useSortable, arrayMove } from '@dnd-kit/sortable';
@@ -104,8 +105,8 @@ export default function CardSubtasks({ cardId }) {
             {items.map((t) => (
               <SortableSubtask key={t.id} id={t.id} disabled={!canEdit || editingId === t.id} done={!!t.isDone} flash={highlightedArea?.area === 'subtask' && String(highlightedArea.id) === String(t.id)}>
                 {editingId === t.id ? (
-                  <input className="subtasks__edit" autoFocus value={editText} maxLength={200}
-                    onChange={(e) => setEditText(e.target.value)}
+                  <MentionInput className="subtasks__edit" autoFocus value={editText} maxLength={200}
+                    onChange={setEditText}
                     onBlur={() => saveEdit(t.id)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); saveEdit(t.id); } if (e.key === 'Escape') setEditingId(null); }} />
                 ) : (

@@ -51,6 +51,7 @@ export default function MentionsList({ users, filter, onSelect, position }) {
         zIndex: 1000
       }}
       ref={listRef}
+      onMouseDown={(e) => e.preventDefault()} /* no le quita el foco al campo */
     >
       {filteredUsers.map((user, index) => (
         <div 

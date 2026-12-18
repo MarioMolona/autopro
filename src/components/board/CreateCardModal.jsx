@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext';
 import Modal from '../ui/Modal';
 import Badge from '../ui/Badge';
 import Avatar from '../ui/Avatar';
+import MentionInput from './MentionInput';
 import MentionTextarea from './MentionTextarea';
 import { mentionedUsers } from '../../utils/mentions';
 import { queueMention } from '../../utils/mentionQueue';
@@ -96,6 +97,11 @@ export default function CreateCardModal({ columnId, onClose }) {
     });
     // Menciones en la descripción: se avisan 2 minutos después de cerrar la tarjeta
     if (created?.id) {
+      (created.createdSubtasks || []).forEach((st) => {
+        mentionedUsers(st.title, allUsers).forEach((u) => {
+          if (u.id !== currentUser.id) queueMention({ userId: u.id, cardId: created.id, area: 'subtask', refId: st.id });
+        });
+      });
       mentionedUsers(description, allUsers).forEach((u) => {
         if (u.id !== currentUser.id) queueMention({ userId: u.id, cardId: created.id, area: 'description', refId: '' });
       });
@@ -154,7 +160,8 @@ export default function CreateCardModal({ columnId, onClose }) {
             placeholder="Describe el contenido de la tarjeta..."
             value={description}
             onChange={setDescription}
-            rows={3}
+            rows={7}
+            style={{ minHeight: 150, resize: 'vertical' }}
           />
         </div>
 
@@ -215,14 +222,14 @@ export default function CreateCardModal({ columnId, onClose }) {
           <label className="create-card-form__label">Subtareas <small style={{ fontWeight: 400 }}>(opcional)</small></label>
           {subtaskList.map((t, i) => (
             <div key={i} style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
-              <input type="text" className="create-card-form__input" value={t} maxLength={200}
-                onChange={(e) => setSubtaskList((l) => l.map((x, j) => (j === i ? e.target.value : x)))} />
+              <MentionInput type="text" className="create-card-form__input" value={t} maxLength={200}
+                onChange={(v) => setSubtaskList((l) => l.map((x, j) => (j === i ? v : x)))} />
               <button type="button" aria-label="Quitar subtarea" onClick={() => setSubtaskList((l) => l.filter((_, j) => j !== i))}
                 style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--color-text-tertiary)', fontSize: 18 }}>×</button>
             </div>
           ))}
-          <input type="text" className="create-card-form__input" placeholder="Añadir una subtarea y presionar Enter" value={newSubtask}
-            onChange={(e) => setNewSubtask(e.target.value)}
+          <MentionInput type="text" className="create-card-form__input" placeholder="Añadir una subtarea (usa @ para mencionar) y presionar Enter" value={newSubtask}
+            onChange={setNewSubtask}
             onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubtaskToList(); } }} />
         </div>
 

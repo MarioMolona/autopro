@@ -139,6 +139,11 @@ export default function DashboardOverview() {
                 <div className="team-status-item__info">
                   <span className="team-status-item__name">{user.fullName}</span>
                   <span className="team-status-item__role">{user.isAiAgent ? 'AI Agent' : user.role}</span>
+                  <span className="team-status-item__seen">
+                    {isOnline(user) ? 'En línea ahora' : user.lastSeenAt
+                      ? `Último acceso: ${new Date(user.lastSeenAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}`
+                      : 'Sin accesos registrados'}
+                  </span>
                 </div>
                 <div title={isOnline(user) ? 'En línea' : 'Desconectado'} className={`status-indicator status-indicator--${isOnline(user) ? 'online' : 'offline'}`} />
               </div>
