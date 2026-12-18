@@ -8,6 +8,7 @@ import CalendarView from '../calendar/CalendarView';
 import TrashPanel from '../admin/TrashPanel';
 import UsersPanel from '../admin/UsersPanel';
 import { useAuth } from '../../context/AuthContext';
+import PushReminder from './PushReminder';
 import MentionDispatcher from './MentionDispatcher';
 import WhatsNewModal from './WhatsNewModal';
 import DashboardOverview from '../dashboard/DashboardOverview';
@@ -25,6 +26,7 @@ export default function AppLayout() {
     <div className="app-layout">
       <WhatsNewModal />
       <MentionDispatcher />
+      <PushReminder />
       <Sidebar />
       <BottomNav />
       <div className="app-layout__main">
