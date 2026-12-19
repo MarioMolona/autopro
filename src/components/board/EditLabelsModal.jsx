@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Modal from '../ui/Modal';
 import { useBoard } from '../../context/BoardContext';
+import { useAuth } from '../../context/AuthContext';
 
 const PALETTE = [
   '#2ECC71', '#1ABC9C', '#3498DB', '#9B59B6', '#F1C40F',
@@ -8,7 +9,11 @@ const PALETTE = [
 ];
 
 export default function EditLabelsModal({ isOpen, onClose }) {
-  const { labels, updateLabel } = useBoard();
+  const { labels, updateLabel, addLabel } = useBoard();
+  const { activeRole } = useAuth();
+  const [newName, setNewName] = useState('');
+  const [newColor, setNewColor] = useState(PALETTE[2]);
+  const isAdmin = activeRole === 'admin'; // solo administradores crean o renombran etiquetas
   const [editingLabelId, setEditingLabelId] = useState(null);
   const [editData, setEditData] = useState({ name: '', color: '' });
 
@@ -92,6 +97,23 @@ export default function EditLabelsModal({ isOpen, onClose }) {
             )}
           </div>
         ))}
+        {isAdmin && (
+          <form
+            onSubmit={async (e) => { e.preventDefault(); if (await addLabel(newName, newColor)) setNewName(''); }}
+            style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 0 6px' }}
+          >
+            <strong style={{ fontSize: 13 }}>Nueva etiqueta</strong>
+            <input value={newName} onChange={(e) => setNewName(e.target.value.toUpperCase())} maxLength={30} placeholder="NOMBRE DE LA ETIQUETA"
+              style={{ fontSize: 14, fontWeight: 700, border: '1px solid var(--color-border-light)', borderRadius: 4, padding: 8, background: 'var(--color-neutral-0)', color: 'var(--color-text-primary)', width: '100%' }} />
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', justifyContent: 'center' }}>
+              {PALETTE.map((c) => (
+                <button key={c} type="button" onClick={() => setNewColor(c)} aria-label={`Color ${c}`}
+                  style={{ width: 26, height: 26, borderRadius: '50%', backgroundColor: c, border: newColor === c ? '2px solid white' : 'none', boxShadow: newColor === c ? '0 0 0 2px var(--color-primary-500)' : 'none', cursor: 'pointer' }} />
+              ))}
+            </div>
+            <button type="submit" disabled={!newName.trim()} style={{ alignSelf: 'flex-end', background: 'var(--color-primary-500)', color: '#fff', border: 'none', padding: '6px 14px', borderRadius: 4, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>Añadir etiqueta</button>
+          </form>
+        )}
       </div>
     </Modal>
   );

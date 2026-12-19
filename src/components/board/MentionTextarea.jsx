@@ -2,9 +2,11 @@ import { useRef, useState } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { getCaretCoordinates } from '../../utils/caret';
 import MentionsList from './MentionsList';
+import { hasFiles } from '../../utils/attachFiles';
 
 /** Cuadro de texto con menciones: al escribir "@" aparece la lista de personas. */
-export default function MentionTextarea({ value, onChange, onBlur, ...rest }) {
+export default function MentionTextarea({ value, onChange, onBlur, onDropFiles, ...rest }) {
+  const [over, setOver] = useState(false);
   const { activeUsers } = useAuth();
   const ref = useRef(null);
   const [mention, setMention] = useState(null);
@@ -33,8 +35,13 @@ export default function MentionTextarea({ value, onChange, onBlur, ...rest }) {
   };
 
   return (
-    <div style={{ position: 'relative', width: '100%' }}>
-      <textarea ref={ref} value={value} onChange={handleChange} onBlur={(e) => { setTimeout(() => setMention(null), 150); onBlur?.(e); }} {...rest} style={{ width: '100%', boxSizing: 'border-box', ...(rest.style || {}) }} />
+    <div
+      style={{ position: 'relative', width: '100%' }}
+      onDragOver={(e) => { if (onDropFiles && hasFiles(e)) { e.preventDefault(); e.stopPropagation(); setOver(true); } }}
+      onDragLeave={() => setOver(false)}
+      onDrop={(e) => { if (onDropFiles && hasFiles(e)) { e.preventDefault(); e.stopPropagation(); setOver(false); onDropFiles(e.dataTransfer.files); } }}
+    >
+      <textarea ref={ref} value={value} onChange={handleChange} onBlur={(e) => { setTimeout(() => setMention(null), 150); onBlur?.(e); }} {...rest} style={{ width: '100%', boxSizing: 'border-box', ...(over ? { outline: '2px dashed var(--color-primary-500)', background: 'var(--color-primary-50)' } : {}), ...(rest.style || {}) }} />
       {mention && <MentionsList users={activeUsers} filter={mention.filter} onSelect={pick} position={mention.position} />}
     </div>
   );

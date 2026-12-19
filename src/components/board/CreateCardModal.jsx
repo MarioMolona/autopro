@@ -7,6 +7,8 @@ import Badge from '../ui/Badge';
 import Avatar from '../ui/Avatar';
 import MentionInput from './MentionInput';
 import MentionTextarea from './MentionTextarea';
+import { validateFile, ACCEPT_ATTR } from '../../utils/fileRules';
+import { uploadFiles } from '../../utils/attachFiles';
 import { mentionedUsers } from '../../utils/mentions';
 import { queueMention } from '../../utils/mentionQueue';
 import './CreateCardModal.css';
@@ -23,7 +25,7 @@ const PRIORITY_OPTIONS = [
  * Collects title, description, priority, due date, assignees, and labels.
  */
 export default function CreateCardModal({ columnId, onClose }) {
-  const { addCard, columns, labels } = useBoard();
+  const { addCard, columns, labels, uploadFile } = useBoard();
   const { currentUser, allUsers } = useAuth();
 
   const [title, setTitle] = useState('');
@@ -36,6 +38,14 @@ export default function CreateCardModal({ columnId, onClose }) {
   const [subtaskList, setSubtaskList] = useState([]);
   const [newSubtask, setNewSubtask] = useState('');
   const [errors, setErrors] = useState([]);
+  const [files, setFiles] = useState([]); // archivos de la descripción (se suben al crear)
+  const [saving, setSaving] = useState(false);
+  const addFiles = (list) => {
+    const bad = [];
+    const ok = Array.from(list || []).filter((f) => { const r = validateFile(f); if (r) bad.push(r); return !r; });
+    if (bad.length) setErrors([`archivos no válidos: ${bad.join(' · ')}`]);
+    if (ok.length) setFiles((prev) => [...prev, ...ok]);
+  };
 
   const column = columns.find((c) => c.id === columnId);
 
@@ -85,6 +95,9 @@ export default function CreateCardModal({ columnId, onClose }) {
     if (!dueDate) missing.push('la fecha límite');
     if (missing.length) { setErrors(missing); return; }
 
+    setSaving(true);
+    const { uploaded, rejected } = await uploadFiles(files, uploadFile);
+    if (rejected.length) alert('No se adjuntó:\n' + rejected.join('\n'));
     const created = await addCard(columnId, {
       title: title.trim(),
       description: description.trim(),
@@ -94,6 +107,7 @@ export default function CreateCardModal({ columnId, onClose }) {
       assignees: selectedAssignees,
       labels: selectedLabels,
       subtasks: subs,
+      attachments: uploaded,
     });
     // Menciones en la descripción: se avisan 2 minutos después de cerrar la tarjeta
     if (created?.id) {
@@ -160,9 +174,23 @@ export default function CreateCardModal({ columnId, onClose }) {
             placeholder="Describe el contenido de la tarjeta..."
             value={description}
             onChange={setDescription}
+            onDropFiles={addFiles}
             rows={7}
             style={{ minHeight: 150, resize: 'vertical' }}
           />
+        </div>
+
+        <div className="create-card-form__field" style={{ marginTop: -8 }}>
+          <label style={{ fontSize: 12, cursor: 'pointer', color: 'var(--color-text-secondary)' }}>
+            📎 Adjuntar archivos a la descripción (o arrástralos al texto)
+            <input type="file" multiple accept={ACCEPT_ATTR} style={{ display: 'none' }} onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
+          </label>
+          {files.map((f, i) => (
+            <span key={i} style={{ fontSize: 12, display: 'flex', gap: 6, alignItems: 'center' }}>
+              {f.name}
+              <button type="button" aria-label="Quitar archivo" onClick={() => setFiles((l) => l.filter((_, j) => j !== i))} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>×</button>
+            </span>
+          ))}
         </div>
 
         {/* Priority & Due Date row */}
@@ -268,6 +296,7 @@ export default function CreateCardModal({ columnId, onClose }) {
           <button
             type="submit"
             className="create-card-form__submit"
+            disabled={saving}
           >
             Crear tarjeta
           </button>

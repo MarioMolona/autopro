@@ -391,6 +391,20 @@ export function BoardProvider({ children }) {
     }
   }, [comments]);
 
+  const addLabel = useCallback(async (name, color) => {
+    const clean = String(name || '').trim().toUpperCase();
+    if (!clean) return null;
+    const row = { id: `lbl-${Date.now()}`, name: clean, color: color || '#3498DB' };
+    setLabels((prev) => [...prev, row]);
+    const { error } = await supabase.from('labels').insert(row);
+    if (error) {
+      setLabels((prev) => prev.filter((l) => l.id !== row.id));
+      alert('No se pudo crear la etiqueta: ' + error.message);
+      return null;
+    }
+    return row;
+  }, []);
+
   const updateLabel = useCallback(async (labelId, updates) => {
     setLabels((prev) => prev.map((l) => l.id === labelId ? { ...l, ...updates } : l));
     await supabase.from('labels').update(updates).eq('id', labelId);
@@ -654,6 +668,7 @@ export function BoardProvider({ children }) {
       updateComment,
       deleteComment,
       updateLabel,
+      addLabel,
       clearColumn,
       deleteColumn,
       addColumn,
@@ -700,6 +715,7 @@ export function BoardProvider({ children }) {
       addComment,
       updateComment,
       deleteComment,
+      addLabel,
       updateLabel,
       clearColumn,
       deleteColumn,

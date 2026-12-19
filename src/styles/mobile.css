@@ -85,3 +85,7 @@
   /* Notificación / pasos: botones cómodos de tocar */
   .header__btn { min-width: 44px; min-height: 44px; }
 }
+
+@media (max-width: 768px) {
+  .sub-nav__actions > .sub-nav__filter-btn { flex: 1 1 100%; }
+}

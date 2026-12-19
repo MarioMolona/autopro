@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, SlidersHorizontal, ArrowDownUp, X } from 'lucide-react';
+import { Search, SlidersHorizontal, ArrowDownUp, UserCheck, X } from 'lucide-react';
 import { SORT_OPTIONS } from '../../utils/sortCards';
 import { useBoard } from '../../context/BoardContext';
 import { useAuth } from '../../context/AuthContext';
@@ -51,6 +51,16 @@ export default function SubNav() {
             onChange={(e) => { setInputValue(e.target.value); setSearchQuery(e.target.value); }}
           />
         </div>
+
+        <button
+          type="button"
+          className={`sub-nav__filter-btn ${filters.assignee === currentUser?.id ? 'sub-nav__filter-btn--active' : ''}`}
+          onClick={() => set('assignee', filters.assignee === currentUser?.id ? '' : currentUser?.id)}
+          aria-pressed={filters.assignee === currentUser?.id}
+          title="Muestra u oculta las tarjetas de otras personas"
+        >
+          <UserCheck size={16} /> Solo mis asignaciones
+        </button>
 
         <div className="sub-nav__filters" ref={sortRef}>
           <button type="button" className="sub-nav__filter-btn" onClick={() => setSortOpen(!sortOpen)} aria-label="Ordenar por">

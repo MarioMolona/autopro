@@ -5,9 +5,21 @@
  *   3) sube APP_VERSION al mismo número.
  *   4) `platform: 'mobile'` o `platform: 'web'` si el cambio solo aplica a uno; sin ese campo se muestra a todos.
  */
-export const APP_VERSION = '1.9.0';
+export const APP_VERSION = '1.10.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.10.0',
+    date: '19 de diciembre de 2026',
+    title: 'Solo mis asignaciones, archivos arrastrables y etiquetas',
+    major: true,
+    items: [
+      'Tablero: nuevo botón «Solo mis asignaciones» junto a la búsqueda para mostrar u ocultar las tarjetas de otras personas.',
+      'Comentarios en orden cronológico: el más antiguo arriba y el más reciente abajo.',
+      'Archivos: puedes arrastrarlos directo al texto de un comentario, de la descripción (al crear o editar una tarjeta) y de «Reportar un problema». En los reportes se agregan como enlaces.',
+      'Etiquetas: los administradores pueden crear etiquetas nuevas; los usuarios comunes no pueden crear ni renombrar.',
+    ],
+  },
   {
     version: '1.9.0',
     date: '18 de diciembre de 2026',

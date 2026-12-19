@@ -185,7 +185,7 @@ export const demoSupabase = {
   storage: {
     from: () => ({
       upload: async () => ({ data: {}, error: null }),
-      getPublicUrl: () => ({ data: { publicUrl: '' } }),
+      getPublicUrl: (name) => ({ data: { publicUrl: `https://demo.example/archivos/${name}` } }),
     }),
   },
   functions: { invoke: async () => ({ data: null, error: { message: 'No disponible en modo demo' } }) },

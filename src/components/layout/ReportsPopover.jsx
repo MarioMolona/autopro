@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '../../utils/supabase';
 import { useAuth } from '../../context/AuthContext';
+import { useBoard } from '../../context/BoardContext';
+import { ACCEPT_ATTR } from '../../utils/fileRules';
+import { uploadFiles, hasFiles } from '../../utils/attachFiles';
 import './ReportsPopover.css';
 
 /** Estado que se guarda en el navegador: el borrador no se pierde al replegar el panel ni al recargar. */
@@ -17,6 +20,33 @@ function useDraft(key, initial) {
   return [value, setValue];
 }
 
+/** Adjuntar archivos: se suben y se agregan al texto como enlaces. Devuelve props para el cuadro y el botón. */
+function useAttachInto(setText) {
+  const { uploadFile } = useBoard();
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState('');
+  const attach = async (files) => {
+    if (!files?.length) return;
+    setBusy(true); setNote('');
+    try {
+      const { uploaded, rejected } = await uploadFiles(files, uploadFile);
+      if (rejected.length) setNote('No se adjuntó: ' + rejected.join(' · '));
+      if (uploaded.length) setText((t) => `${t}${t && !t.endsWith('\n') ? '\n' : ''}${uploaded.map((u) => `📎 ${u.name}: ${u.url}`).join('\n')}\n`);
+    } finally { setBusy(false); }
+  };
+  const dropProps = {
+    onDragOver: (e) => { if (hasFiles(e)) e.preventDefault(); },
+    onDrop: (e) => { if (hasFiles(e)) { e.preventDefault(); attach(e.dataTransfer.files); } },
+  };
+  const button = (
+    <label className="rp__hint" style={{ cursor: 'pointer' }}>
+      📎 {busy ? 'Subiendo…' : 'Adjuntar archivo (o arrástralo al texto)'}
+      <input type="file" multiple accept={ACCEPT_ATTR} style={{ display: 'none' }} onChange={(e) => { attach(e.target.files); e.target.value = ''; }} />
+    </label>
+  );
+  return { dropProps, button, note };
+}
+
 const STATUS = { pending: 'En cola', working: 'En proceso', done: 'Resuelta', failed: 'Falló' };
 const fmt = (d) => new Date(d).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -27,6 +57,7 @@ function ReportForm({ onDone }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
+  const attach = useAttachInto(setBody);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -55,7 +86,9 @@ function ReportForm({ onDone }) {
       <input id="rp-subject" value={subject} onChange={(e) => setSubject(e.target.value)} maxLength={120}
         placeholder="Asunto (ej. No puedo mover una tarjeta)" autoFocus />
       <textarea id="rp-body" value={body} onChange={(e) => setBody(e.target.value)} rows={5} maxLength={4000}
-        placeholder="¿Qué pasó? Cuéntanos qué estabas haciendo y qué esperabas." />
+        placeholder="¿Qué pasó? Cuéntanos qué estabas haciendo y qué esperabas." {...attach.dropProps} />
+      {attach.button}
+      {attach.note && <div className="rp__msg rp__msg--err">{attach.note}</div>}
       <button type="submit" className="rp__btn rp__btn--primary" disabled={loading}>{loading ? 'Enviando…' : 'Enviar reporte'}</button>
     </form>
   );
@@ -73,6 +106,7 @@ function AdminTabs({ active }) {
   const [body, setBody] = useDraft('autopro_draft_fix_body', '');
   const [reportIds, setReportIds] = useDraft('autopro_draft_fix_reports', []);
   const [mode, setMode] = useState('night');
+  const attachFix = useAttachInto(setBody);
   const [msg, setMsg] = useState(null);
   const [sending, setSending] = useState(false);
 
@@ -173,8 +207,10 @@ function AdminTabs({ active }) {
           {msg?.error && <div className="rp__msg rp__msg--err" role="alert">{msg.error}</div>}
           {msg?.ok && <div className="rp__msg rp__msg--ok" role="status">{msg.ok}</div>}
           <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="Título (ej. El filtro de fechas no funciona)" />
-          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} maxLength={8000}
+          <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={7} maxLength={8000} {...attachFix.dropProps}
             placeholder="Describe qué falla y qué debería pasar. También puedes traer un reporte con “Usar en la redacción”." />
+          {attachFix.button}
+          {attachFix.note && <small style={{ color: 'var(--color-danger)' }}>{attachFix.note}</small>}
           {reportIds.length > 0 && <small>Basado en {reportIds.length} reporte(s).</small>}
           <label className="rp__radio"><input type="radio" name="rp-mode" checked={mode === 'night'} onChange={() => setMode('night')} /> Esta noche a las 2:00 am (hora centro de México)</label>
           <label className="rp__radio"><input type="radio" name="rp-mode" checked={mode === 'now'} onChange={() => setMode('now')} /> Ahora</label>

@@ -8,6 +8,7 @@ import { useAuth } from '../../context/AuthContext';
 import MentionTextarea from './MentionTextarea';
 import { queueMention } from '../../utils/mentionQueue';
 import { getCaretCoordinates } from '../../utils/caret';
+import { uploadFiles, hasFiles } from '../../utils/attachFiles';
 import { mentionedUsers, splitMentions } from '../../utils/mentions';
 import { linkify } from '../../utils/linkify';
 import MentionsList from './MentionsList';
@@ -173,7 +174,9 @@ export default function CardDetailModal({ card, onClose }) {
   const labels = rawLabels.map(id => allLabels.find(l => l.id === id)).filter(Boolean);
   const priority = PRIORITY_CONFIG[currentCard.priority];
   const currentColumn = columns.find((c) => c.id === currentCard.columnId);
-  const cardComments = comments.filter((c) => c.cardId === currentCard.id);
+  // Orden cronológico: el más antiguo arriba, el más reciente abajo
+  const cardComments = comments.filter((c) => c.cardId === currentCard.id)
+    .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
   const createdByUser = allUsers.find(u => u.id === currentCard.createdBy);
 
   const formatDate = (dateStr) => {
@@ -340,6 +343,19 @@ export default function CardDetailModal({ card, onClose }) {
     setIsEditingTitle(false);
   };
 
+  // Archivos de la descripción: se guardan como archivos de la tarjeta (sección «Archivos»)
+  const [attachingDesc, setAttachingDesc] = useState(false);
+  const descFileRef = useRef(null);
+  const attachToCard = async (files) => {
+    if (!files?.length) return;
+    setAttachingDesc(true);
+    try {
+      const { uploaded, rejected } = await uploadFiles(files, uploadFile);
+      if (rejected.length) alert('No se adjuntó:\n' + rejected.join('\n'));
+      if (uploaded.length) updateCard(currentCard.id, { attachments: [...(currentCard.attachments || []), ...uploaded] });
+    } finally { setAttachingDesc(false); }
+  };
+
   const handleDescriptionSave = () => {
     if (!description.trim()) { requireField('La descripción es obligatoria.'); setDescription(currentCard.description || ''); return; }
     if (description.trim() !== currentCard.description) {
@@ -449,6 +465,7 @@ export default function CardDetailModal({ card, onClose }) {
                   value={description}
                   autoFocus={isEditingDescription}
                   onChange={setDescription}
+                  onDropFiles={attachToCard}
                   onBlur={() => { handleDescriptionSave(); setIsEditingDescription(false); }}
                 />
               ) : (
@@ -463,6 +480,15 @@ export default function CardDetailModal({ card, onClose }) {
               <p className="card-detail__description">
                 {description ? linkify(description) : 'Sin descripción.'}
               </p>
+            )}
+            {canEdit && (
+              <div style={{ marginTop: 6 }}>
+                <button type="button" className="card-detail__edit-link" onClick={() => descFileRef.current?.click()} disabled={attachingDesc}>
+                  📎 {attachingDesc ? 'Subiendo…' : 'Adjuntar archivo a la descripción (o arrástralo al texto)'}
+                </button>
+                <input type="file" ref={descFileRef} multiple accept={ACCEPT_ATTR} style={{ display: 'none' }}
+                  onChange={(e) => { attachToCard(e.target.files); e.target.value = ''; }} />
+              </div>
             )}
           </section>
 
@@ -541,6 +567,8 @@ export default function CardDetailModal({ card, onClose }) {
                     rows={2}
                     value={commentText}
                     onChange={handleTextareaChange}
+                    onDragOver={(e) => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); } }}
+                    onDrop={(e) => { if (hasFiles(e)) { e.preventDefault(); e.stopPropagation(); setIsDraggingOver(false); handleFileUpload(e.dataTransfer.files); } }}
                   />
                   {pendingAttachments.length > 0 && (
                     <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
