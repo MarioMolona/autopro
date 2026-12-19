@@ -33,8 +33,8 @@ export default function MentionTextarea({ value, onChange, onBlur, ...rest }) {
   };
 
   return (
-    <div style={{ position: 'relative' }}>
-      <textarea ref={ref} value={value} onChange={handleChange} onBlur={(e) => { setTimeout(() => setMention(null), 150); onBlur?.(e); }} {...rest} />
+    <div style={{ position: 'relative', width: '100%' }}>
+      <textarea ref={ref} value={value} onChange={handleChange} onBlur={(e) => { setTimeout(() => setMention(null), 150); onBlur?.(e); }} {...rest} style={{ width: '100%', boxSizing: 'border-box', ...(rest.style || {}) }} />
       {mention && <MentionsList users={activeUsers} filter={mention.filter} onSelect={pick} position={mention.position} />}
     </div>
   );
